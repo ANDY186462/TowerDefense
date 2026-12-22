@@ -4,9 +4,9 @@ Display.Open("Tower Defense");
 
 Game? game = null; // null means we are in the menu
 
-while (!Raylib.WindowShouldClose())
+while (!WindowShouldClose())
 {
-    float dt = Math.Min(Raylib.GetFrameTime(), 0.05f);
+    float dt = Math.Min(GetFrameTime(), 0.05f);
     Display.Update();
 
     if (game == null)
@@ -17,7 +17,7 @@ while (!Raylib.WindowShouldClose())
     else
     {
         game.Update(dt);
-        if (game.IsOver && Raylib.IsKeyPressed(KeyboardKey.Enter)) game = null;
+        if (game.IsOver && IsKeyPressed(KeyboardKey.Enter)) game = null;
     }
 
     Display.Draw(() =>

@@ -36,7 +36,7 @@ abstract class Tower(Vector2 pos)
 
     public void Draw()
     {
-        Raylib.DrawCircleV(Pos, Settings.TowerRadius, Color.DarkGray);
-        Raylib.DrawCircleV(Pos, Settings.TowerRadius - 4, Color);
+        DrawCircleV(Pos, Settings.TowerRadius, Color.DarkGray);
+        DrawCircleV(Pos, Settings.TowerRadius - 4, Color);
     }
 }

@@ -6,17 +6,17 @@ static class Menu
     public static Map? Update()
     {
         for (int i = 0; i < Maps.All.Length; i++)
-            if (Raylib.IsKeyPressed(KeyboardKey.One + i))
+            if (IsKeyPressed(KeyboardKey.One + i))
                 return Maps.All[i];
         return null;
     }
 
     public static void Draw()
     {
-        Raylib.ClearBackground(new Color(28, 32, 40, 255));
-        Raylib.DrawText("Tower Defense", 80, 90, 60, Color.White);
-        Raylib.DrawText("Choose a map:", 80, 200, 30, Color.LightGray);
+        ClearBackground(new Color(28, 32, 40, 255));
+        DrawText("Tower Defense", 80, 90, 60, Color.White);
+        DrawText("Choose a map:", 80, 200, 30, Color.LightGray);
         for (int i = 0; i < Maps.All.Length; i++)
-            Raylib.DrawText($"{i + 1}  {Maps.All[i].Name}", 80, 260 + i * 50, 34, Color.SkyBlue);
+            DrawText($"{i + 1}  {Maps.All[i].Name}", 80, 260 + i * 50, 34, Color.SkyBlue);
     }
 }

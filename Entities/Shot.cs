@@ -31,5 +31,5 @@ class Shot(Vector2 pos, Enemy target, Color color, Action<Enemy> onHit)
         IsDone = true;
     }
 
-    public void Draw() => Raylib.DrawCircleV(pos, 5, color);
+    public void Draw() => DrawCircleV(pos, 5, color);
 }

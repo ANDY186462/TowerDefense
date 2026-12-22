@@ -21,11 +21,11 @@ record Map(string Name, Color Ground, Vector2[] Path)
 
     public void Draw()
     {
-        Raylib.ClearBackground(Ground);
+        ClearBackground(Ground);
         for (int i = 1; i < Path.Length; i++)
         {
-            Raylib.DrawLineEx(Path[i - 1], Path[i], Settings.PathWidth, PathColor);
-            Raylib.DrawCircleV(Path[i], Settings.PathWidth / 2, PathColor);
+            DrawLineEx(Path[i - 1], Path[i], Settings.PathWidth, PathColor);
+            DrawCircleV(Path[i], Settings.PathWidth / 2, PathColor);
         }
     }
 

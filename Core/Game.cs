@@ -13,40 +13,53 @@ class Game(Map map)
     public int Lives { get; private set; } = Settings.StartLives;
     public int Wave => waves.Number;
     public int Selected { get; private set; }
+    public bool IsPaused { get; private set; }
+    public int Speed { get; private set; } = 1;
     public bool IsOver => Lives <= 0;
     public bool CanStartWave => !waves.IsSpawning && enemies.Count == 0;
 
     public void Update(float dt)
+{
+    if (IsOver) return;
+
+    HandleInput();
+    if (IsPaused) return;
+
+    // Double speed runs the simulation twice per frame
+    for (int i = 0; i < Speed && !IsOver; i++)
+        Step(dt);
+}
+
+void Step(float dt)
+{
+    waves.Update(dt, enemies, map);
+    foreach (var enemy in enemies) enemy.Update(dt, map);
+    foreach (var tower in towers) tower.Update(dt, enemies, shots);
+    foreach (var shot in shots) shot.Update(dt);
+
+    foreach (var enemy in enemies)
     {
-        if (IsOver) return;
-
-        HandleInput();
-
-        waves.Update(dt, enemies, map);
-        foreach (var enemy in enemies) enemy.Update(dt, map);
-        foreach (var tower in towers) tower.Update(dt, enemies, shots);
-        foreach (var shot in shots) shot.Update(dt);
-
-        foreach (var enemy in enemies)
-        {
-            if (enemy.Escaped) Lives--;
-            else if (enemy.IsDead) Money += enemy.Reward;
-        }
-
-        enemies.RemoveAll(e => !e.IsActive);
-        shots.RemoveAll(s => s.IsDone);
+        if (enemy.Escaped) Lives--;
+        else if (enemy.IsDead) Money += enemy.Reward;
     }
 
+    enemies.RemoveAll(e => !e.IsActive);
+    shots.RemoveAll(s => s.IsDone);
+}
     void HandleInput()
     {
+        
+        if (IsKeyPressed(KeyboardKey.P)) IsPaused = !IsPaused;
+        if (IsKeyPressed(KeyboardKey.F)) Speed = Speed == 1 ? 2 : 1;
+
         for (int i = 0; i < TowerShop.Items.Length; i++)
-            if (Raylib.IsKeyPressed(KeyboardKey.One + i))
+            if (IsKeyPressed(KeyboardKey.One + i))
                 Selected = i;
 
-        if (Raylib.IsMouseButtonPressed(MouseButton.Left))
-            TryPlaceTower(Raylib.GetMousePosition());
+        if (IsMouseButtonPressed(MouseButton.Left))
+            TryPlaceTower(GetMousePosition());
 
-        if (CanStartWave && Raylib.IsKeyPressed(KeyboardKey.Space))
+        if (CanStartWave && IsKeyPressed(KeyboardKey.Space))
             waves.StartNext();
     }
 
@@ -77,12 +90,12 @@ class Game(Map map)
 
     void DrawPlacementPreview()
     {
-        var mouse = Raylib.GetMousePosition();
+        var mouse = GetMousePosition();
         if (mouse.Y >= Settings.PanelY) return;
 
         var preview = TowerShop.Items[Selected].Preview;
         var rangeColor = CanPlace(mouse) ? Color.White : Color.Red;
-        Raylib.DrawCircleV(mouse, preview.Range, Raylib.Fade(rangeColor, 0.2f));
-        Raylib.DrawCircleV(mouse, Settings.TowerRadius, Raylib.Fade(preview.Color, 0.6f));
+        DrawCircleV(mouse, preview.Range, Fade(rangeColor, 0.2f));
+        DrawCircleV(mouse, Settings.TowerRadius, Fade(preview.Color, 0.6f));
     }
 }

@@ -48,12 +48,12 @@ class Enemy(Vector2 pos, int health, float speed)
 
     public void Draw()
     {
-        Raylib.DrawCircleV(Pos, 14, slowTimer > 0 ? Color.Blue : Color.Purple);
-        Raylib.DrawCircleV(Pos + new Vector2(-5, -3), 3, Color.White);
-        Raylib.DrawCircleV(Pos + new Vector2(5, -3), 3, Color.White);
+        DrawCircleV(Pos, 14, slowTimer > 0 ? Color.Blue : Color.Purple);
+        DrawCircleV(Pos + new Vector2(-5, -3), 3, Color.White);
+        DrawCircleV(Pos + new Vector2(5, -3), 3, Color.White);
 
         int x = (int)Pos.X - 15, y = (int)Pos.Y - 24;
-        Raylib.DrawRectangle(x, y, 30, 5, Color.Maroon);
-        Raylib.DrawRectangle(x, y, 30 * Math.Max(0, health) / maxHealth, 5, Color.Lime);
+        DrawRectangle(x, y, 30, 5, Color.Maroon);
+        DrawRectangle(x, y, 30 * Math.Max(0, health) / maxHealth, 5, Color.Lime);
     }
 }
