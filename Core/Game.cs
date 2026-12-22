@@ -1,6 +1,3 @@
-using System.Numerics;
-using Raylib_cs;
-
 /// <summary>One playthrough of a map: money, lives and everything on the board.</summary>
 class Game(Map map)
 {
@@ -19,48 +16,48 @@ class Game(Map map)
     public bool CanStartWave => !waves.IsSpawning && enemies.Count == 0;
 
     public void Update(float dt)
-{
-    if (IsOver) return;
-
-    HandleInput();
-    if (IsPaused) return;
-
-    // Double speed runs the simulation twice per frame
-    for (int i = 0; i < Speed && !IsOver; i++)
-        Step(dt);
-}
-
-void Step(float dt)
-{
-    waves.Update(dt, enemies, map);
-    foreach (var enemy in enemies) enemy.Update(dt, map);
-    foreach (var tower in towers) tower.Update(dt, enemies, shots);
-    foreach (var shot in shots) shot.Update(dt);
-
-    foreach (var enemy in enemies)
     {
-        if (enemy.Escaped) Lives--;
-        else if (enemy.IsDead) Money += enemy.Reward;
+        if (IsOver) return;
+
+        HandleInput();
+        if (IsPaused) return;
+
+        // Double speed runs the simulation twice per frame
+        for (int i = 0; i < Speed && !IsOver; i++)
+            Step(dt);
     }
 
-    enemies.RemoveAll(e => !e.IsActive);
-    shots.RemoveAll(s => s.IsDone);
-}
+    void Step(float dt)
+    {
+        waves.Update(dt, enemies, map);
+        foreach (var enemy in enemies) enemy.Update(dt, map);
+        foreach (var tower in towers) tower.Update(dt, enemies, shots);
+        foreach (var shot in shots) shot.Update(dt);
+
+        foreach (var enemy in enemies)
+        {
+            if (enemy.Escaped) Lives--;
+            else if (enemy.IsDead) Money += enemy.Reward;
+        }
+
+        enemies.RemoveAll(e => !e.IsActive);
+        shots.RemoveAll(s => s.IsDone);
+    }
+
     void HandleInput()
     {
-        
-        if (IsKeyPressed(KeyboardKey.P)) IsPaused = !IsPaused;
-        if (IsKeyPressed(KeyboardKey.F)) Speed = Speed == 1 ? 2 : 1;
+        if (Hud.Pause.IsClicked || IsKeyPressed(KeyboardKey.P)) IsPaused = !IsPaused;
+        if (Hud.Speed.IsClicked || IsKeyPressed(KeyboardKey.F)) Speed = Speed == 1 ? 2 : 1;
 
         for (int i = 0; i < TowerShop.Items.Length; i++)
-            if (IsKeyPressed(KeyboardKey.One + i))
+            if (Hud.TowerButtons[i].IsClicked || IsKeyPressed(KeyboardKey.One + i))
                 Selected = i;
+
+        if (CanStartWave && (Hud.NextWave.IsClicked || IsKeyPressed(KeyboardKey.Space)))
+            waves.StartNext();
 
         if (IsMouseButtonPressed(MouseButton.Left))
             TryPlaceTower(GetMousePosition());
-
-        if (CanStartWave && IsKeyPressed(KeyboardKey.Space))
-            waves.StartNext();
     }
 
     void TryPlaceTower(Vector2 pos)

@@ -1,5 +1,3 @@
-using Raylib_cs;
-
 Display.Open("Tower Defense");
 
 Game? game = null; // null means we are in the menu
@@ -17,7 +15,7 @@ while (!WindowShouldClose())
     else
     {
         game.Update(dt);
-        if (game.IsOver && IsKeyPressed(KeyboardKey.Enter)) game = null;
+        if (game.IsOver && (Hud.BackToMenu.IsClicked || IsKeyPressed(KeyboardKey.Enter))) game = null;
     }
 
     Display.Draw(() =>
