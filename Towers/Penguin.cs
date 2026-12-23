@@ -12,7 +12,7 @@ class Penguin : Tower
 
     public Penguin(Vector2 pos) : base(pos)
     {
-        Range = 120;
+        Range = 120 * Settings.RangeFactor;
         Cooldown = 1.6f;
         Paths =
         [

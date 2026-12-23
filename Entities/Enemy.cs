@@ -8,7 +8,7 @@ abstract class Enemy(Map map, float health, float speed, float travelled = 0)
     float poisonTimer, poisonDamage;
     Action? onPoisonKill;
     bool isBrittle;
-    float pushTimer; // counts down until it can be pushed again
+    bool hasBeenPushed;
     float freezeTimer = -100; // below zero it counts how long ago the ice melted
 
     const float IceSpeed = 1.35f;     // food slides faster on ice
@@ -55,7 +55,6 @@ abstract class Enemy(Map map, float health, float speed, float travelled = 0)
     {
         slowTimer -= dt;
         freezeTimer -= dt;
-        pushTimer -= dt;
         UpdatePoison(dt);
         if (IsFrozen) return;
 
@@ -98,11 +97,11 @@ abstract class Enemy(Map map, float health, float speed, float travelled = 0)
         isBrittle = brittle; // brittle food takes 50% more damage while it is frozen
     }
 
-    /// <summary>Moves the enemy back along the path. It cannot happen again for a few seconds.</summary>
+    /// <summary>Moves the enemy back along the path. It can only happen once for each enemy.</summary>
     public void PushBack(float distance)
     {
-        if (pushTimer > 0) return;
-        pushTimer = 4;
+        if (hasBeenPushed) return;
+        hasBeenPushed = true;
         Travelled = Math.Max(0, Travelled - distance);
         (Pos, Direction) = Route.PointAt(Travelled);
     }

@@ -10,7 +10,7 @@ class Squirrel : Tower
 
     public Squirrel(Vector2 pos) : base(pos)
     {
-        Range = 130;
+        Range = 130 * Settings.RangeFactor;
         Cooldown = 0.35f;
         Paths =
         [

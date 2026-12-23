@@ -11,7 +11,7 @@ class Elephant : Tower
 
     public Elephant(Vector2 pos) : base(pos)
     {
-        Range = 170;
+        Range = 170 * Settings.RangeFactor;
         Cooldown = 1.5f;
         Paths =
         [

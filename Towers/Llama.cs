@@ -11,17 +11,17 @@ class Llama : Tower
 
     public Llama(Vector2 pos) : base(pos)
     {
-        Range = 380;
+        Range = 380 * Settings.RangeFactor;
         Cooldown = 2.6f;
         Paths =
         [
             new UpgradePath("Spit",
-                new("Big Spit", "+8 damage", 300, () => damage += 8),
+                new("Big Spit", "+5 damage", 300, () => damage += 5),
                 new("Splatter", "Hits everything close by", 450, () => splash = 70),
-                new("Super Spit", "+25 damage, 40% faster", 1000, () => (damage, Cooldown) = (damage + 25, Cooldown / 1.4f)),
-                new("Mega Spit", "+70 damage", 2400, () => damage += 70)),
+                new("Super Spit", "+13 damage, 40% faster", 1000, () => (damage, Cooldown) = (damage + 13, Cooldown / 1.4f)),
+                new("Mega Spit", "+35 damage", 2400, () => damage += 35)),
             new UpgradePath("Focus",
-                new("Binoculars", "Reaches the whole map", 250, () => Range = 2000),
+                new("Binoculars", "50% longer range", 250, () => Range *= 1.5f),
                 new("Fast Chewing", "25% faster", 350, () => Cooldown /= 1.25f),
                 new("Double Spit", "Hits 2 enemies at once", 850, () => Targets = 2),
                 new("Rapid Spit", "Twice as fast", 2000, () => Cooldown /= 2)),

@@ -11,7 +11,7 @@ class Snail : Tower
 
     public Snail(Vector2 pos) : base(pos)
     {
-        Range = 120;
+        Range = 120 * Settings.RangeFactor;
         Cooldown = 1.0f;
         Paths =
         [

@@ -15,7 +15,7 @@ class Kangaroo : Tower
 
     public Kangaroo(Vector2 pos) : base(pos)
     {
-        Range = 150;
+        Range = 150 * Settings.RangeFactor;
         Cooldown = 1.5f;
         Paths =
         [
