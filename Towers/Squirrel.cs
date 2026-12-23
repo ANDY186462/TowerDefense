@@ -6,6 +6,7 @@ class Squirrel : Tower
     public override string Name => "Squirrel";
     public override int Cost => 150;
     public override Color Color => new(176, 112, 58, 255);
+    public override string DamageText => Number(damage);
 
     public Squirrel(Vector2 pos) : base(pos)
     {

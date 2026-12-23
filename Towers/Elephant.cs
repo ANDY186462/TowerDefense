@@ -6,6 +6,7 @@ class Elephant : Tower
     public override string Name => "Elephant";
     public override int Cost => 220;
     public override Color Color => new(90, 180, 245, 255);
+    public override string DamageText => Number(damage);
 
     public Elephant(Vector2 pos) : base(pos)
     {

@@ -7,6 +7,7 @@ class Penguin : Tower
     public override string Name => "Penguin";
     public override int Cost => 150;
     public override Color Color => new(225, 243, 255, 255);
+    public override string DamageText => Number(damage);
 
     public Penguin(Vector2 pos) : base(pos)
     {

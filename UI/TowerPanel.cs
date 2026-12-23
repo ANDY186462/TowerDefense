@@ -1,7 +1,8 @@
-/// <summary>The panel that opens when a tower on the map is clicked: kills, upgrades and selling.</summary>
+/// <summary>The panel that opens when a tower on the map is clicked: a picture, damage, food eaten, upgrades and selling.</summary>
 static class TowerPanel
 {
-    const float Width = 236, Height = 350, Top = 54, Margin = 10, PathHeight = 104;
+    const float Width = 264, Height = 400, Top = 54, Margin = 10, PathHeight = 104;
+    const float PortraitSize = 88;
 
     static readonly Color panelColor = new(56, 52, 72, 245);
     static readonly Color green = new(76, 160, 80, 255);
@@ -17,7 +18,7 @@ static class TowerPanel
     static Rectangle UpgradeArea(Tower tower, UpgradePath path)
     {
         int index = Array.IndexOf(tower.Paths, path);
-        return new Rectangle(Left(tower) + Margin, Top + 84 + index * PathHeight, Width - 2 * Margin, 74);
+        return new Rectangle(Left(tower) + Margin, Top + 132 + index * PathHeight, Width - 2 * Margin, 74);
     }
 
     public static bool Contains(Tower tower, Vector2 pos) => CheckCollisionPointRec(pos, Area(tower));
@@ -33,8 +34,16 @@ static class TowerPanel
         Paint.RoundedBox(new Rectangle(area.X - 2, area.Y - 2, area.Width + 4, area.Height + 4), 14, Paint.Outline);
         Paint.RoundedBox(area, 12, panelColor);
 
-        Text.Draw(tower.Name, area.X + Margin + 2, area.Y + 8, 24, Icons.Gold);
-        Text.Draw($"Kills: {tower.Kills}", area.X + Margin + 2, area.Y + 34, 17, Color.White);
+        // Picture of the animal
+        var frame = new Rectangle(area.X + Margin, area.Y + Margin, PortraitSize, PortraitSize);
+        Paint.RoundedBox(new Rectangle(frame.X - 2, frame.Y - 2, frame.Width + 4, frame.Height + 4), 12, Paint.Outline);
+        Paint.RoundedBox(frame, 10, tower.LivesInWater ? new Color(38, 122, 150, 255) : new Color(74, 122, 70, 255));
+        tower.DrawPortrait(new Vector2(frame.X + frame.Width / 2, frame.Y + frame.Height / 2), scale: 1.35f);
+
+        float textX = frame.X + frame.Width + 12;
+        Text.Draw(tower.Name, textX, area.Y + 11, 22, Icons.Gold);
+        DrawStat("Damage", tower.DamageText, textX, area.Y + 40);
+        DrawStat("Food eaten", $"{tower.Kills}", textX, area.Y + 68);
 
         var close = CloseArea(tower);
         Paint.RoundedBox(close, 8, IsHovered(close) ? Paint.Shade(red, 0.15f) : red);
@@ -45,6 +54,13 @@ static class TowerPanel
 
         DrawBox(SellArea(tower), red, enabled: true);
         Text.DrawCentered($"Sell for {tower.SellPrice}", area.X + area.Width / 2, SellArea(tower).Y + 8, 18, Color.White);
+    }
+
+    // A small grey name with the value below it
+    static void DrawStat(string name, string value, float x, float y)
+    {
+        Text.Draw(name, x, y, 13, new Color(190, 186, 206, 255));
+        Text.Draw(value, x, y + 11, 17, Color.White);
     }
 
     static void DrawPath(Tower tower, UpgradePath path, Color pathColor, int money)

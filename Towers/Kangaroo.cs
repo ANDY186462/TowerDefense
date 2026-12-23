@@ -10,6 +10,7 @@ class Kangaroo : Tower
     public override string Name => "Kangaroo";
     public override int Cost => 275;
     public override Color Color => new(236, 170, 70, 255);
+    public override string DamageText => stompDamage > 0 ? $"{Number(damage)} + {Number(stompDamage)} stomp" : Number(damage);
 
     public Kangaroo(Vector2 pos) : base(pos)
     {

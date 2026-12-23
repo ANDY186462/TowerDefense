@@ -7,6 +7,7 @@ class Eagle : Tower
     public override string Name => "Eagle";
     public override int Cost => 900;
     public override Color Color => new(255, 196, 60, 255);
+    public override string DamageText => Number(damage);
 
     public override bool SeesPastTrees => true;
 
@@ -76,6 +77,6 @@ class Eagle : Tower
             DrawLineEx(pos + a * 13, pos + b * 9, 1.5f, Paint.Shade(straw, 0.3f));
         }
 
-        if (!birds[0].IsFlying) Bird.DrawAt(pos, aim, wingSpan: 0.45f, Paths[0].Level, Paths[1].Level);
+        if (InPortrait || !birds[0].IsFlying) Bird.DrawAt(pos, aim, wingSpan: 0.45f, Paths[0].Level, Paths[1].Level);
     }
 }

@@ -6,6 +6,7 @@ class Llama : Tower
     public override string Name => "Llama";
     public override int Cost => 425;
     public override Color Color => new(205, 235, 150, 255);
+    public override string DamageText => Number(damage);
 
     public Llama(Vector2 pos) : base(pos)
     {
@@ -98,7 +99,7 @@ class Llama : Tower
                 if (s == 1 || second >= 3) Paint.Bar(pos + aim * 9 + side * s * 5, pos + aim * 16 + side * s * 6, 5, new Color(64, 70, 84, 255));
             foreach (int s in (int[])[-1, 1])
                 if (s == 1 || second >= 3) Paint.Circle(pos + aim * 17 + side * s * 6, 2.4f, lens);
-            if (second == 4) DrawLineEx(pos + aim * 19 + side * 6, pos + aim * 60 + side * 6, 1.2f, Fade(lens, 0.6f)); // laser sight
+            if (second == 4 && !InPortrait) DrawLineEx(pos + aim * 19 + side * 6, pos + aim * 60 + side * 6, 1.2f, Fade(lens, 0.6f)); // laser sight
         }
         else if (first >= 3) Outfit.Glasses(pos + aim * 10, aim, 4.6f, 3.4f, Paint.Outline, new Color(40, 40, 60, 255));
 

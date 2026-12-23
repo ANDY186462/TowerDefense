@@ -30,6 +30,13 @@ abstract class Tower(Vector2 pos)
     public UpgradePath[] Paths { get; protected init; } = [];
     public int Kills { get; private set; }
 
+    /// <summary>Damage per hit, as it is shown in the panel.</summary>
+    public abstract string DamageText { get; }
+
+    /// <summary>Always uses a point as the decimal sign, like the rest of the game's text.</summary>
+    protected static string Number(float value) =>
+        value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+
     // ---------- Upgrading and selling ----------
 
     int spentOnUpgrades;
@@ -147,6 +154,22 @@ abstract class Tower(Vector2 pos)
         // Recoil: the weapon jumps back right after a shot
         float recoil = 4 * Math.Clamp(timer / Cooldown * 4 - 3, 0, 1);
         DrawWeapon(pos - aim * recoil, aim);
+    }
+
+    /// <summary>True while the picture in the panel is drawn.</summary>
+    protected bool InPortrait { get; private set; }
+
+    /// <summary>A picture of the animal that looks towards the player, with everything it wears.</summary>
+    public void DrawPortrait(Vector2 pos, float scale)
+    {
+        InPortrait = true;
+        Rlgl.PushMatrix();
+        Rlgl.Translatef(pos.X, pos.Y, 0);
+        Rlgl.Scalef(scale, scale, 1);
+        DrawBase(Vector2.Zero);
+        DrawWeapon(Vector2.Zero, new Vector2(0, 1));
+        Rlgl.PopMatrix();
+        InPortrait = false;
     }
 
     /// <summary>What it stands on.</summary>

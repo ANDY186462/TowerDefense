@@ -6,6 +6,7 @@ class Hippo : Tower
     public override string Name => "Hippo";
     public override int Cost => 350;
     public override Color Color => new(90, 200, 235, 255);
+    public override string DamageText => Number(damage);
     public override bool LivesInWater => true;
     public override bool SeesPastTrees => true; // waves go around the trunks
 
