@@ -1,5 +1,5 @@
 /// <summary>Slow and very tough. Falls apart into everything it is made of. Costs many lives if it gets through.</summary>
-class Burger(Map map, int wave) : Enemy(map, health: wave * 8, speed: 40 + wave * 2)
+class Burger(Map map, int wave, float travelled = 0) : Enemy(map, health: wave * 8, speed: 40 + wave * 2, travelled)
 {
     public override float Radius => 23;
     public override Color JuiceColor => new(226, 154, 74, 255);

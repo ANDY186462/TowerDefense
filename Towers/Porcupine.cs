@@ -21,7 +21,7 @@ class Porcupine : Tower
                 new("Steel Quills", "+1.5 damage", 380, () => damage += 1.5f),
                 new("Quill Storm", "Hits 6 enemies at once", 950, () => Targets = 6)),
             new UpgradePath("Reflexes",
-                new("Good Eyes", "25% longer range", 60, () => Range *= 1.25f),
+                new("Good Eyes", "20% longer range", 60, () => Range *= 1.2f),
                 new("Quick Paws", "25% faster", 130, () => Cooldown /= 1.25f),
                 new("Quicker Paws", "40% faster", 320, () => Cooldown /= 1.4f),
                 new("Frenzy", "Twice as fast", 650, () => Cooldown /= 2)),

@@ -22,7 +22,7 @@ class Penguin : Tower
                 new("Snow Burst", "Freezes everything close by", 480, () => area = 45),
                 new("Ice Age", "Huge area, 1 s longer", 1200, () => (area, freezeSeconds) = (85, freezeSeconds + 1))),
             new UpgradePath("Throwing",
-                new("Strong Flippers", "20% longer range", 80, () => Range *= 1.2f),
+                new("Strong Flippers", "16% longer range", 80, () => Range *= 1.16f),
                 new("Fast Flippers", "25% faster", 140, () => Cooldown /= 1.25f),
                 new("Hard Snow", "+5 damage", 350, () => damage += 5),
                 new("Brittle Ice", "Frozen food takes +50% damage", 700, () => brittle = true)),

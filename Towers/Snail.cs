@@ -21,7 +21,7 @@ class Snail : Tower
                 new("Thick Slime", "Food gets even slower", 340, () => slowFactor = 0.33f),
                 new("Swamp", "Huge area, 5 s longer", 850, () => (area, slowSeconds) = (85, slowSeconds + 5))),
             new UpgradePath("Poison",
-                new("Long Spit", "20% longer range", 60, () => Range *= 1.2f),
+                new("Long Spit", "16% longer range", 60, () => Range *= 1.16f),
                 new("Sour Slime", "1 damage per second", 200, () => poison = 1),
                 new("Acid Slime", "3 damage per second", 480, () => poison = 3),
                 new("Toxic Slime", "9 damage per second", 1300, () => poison = 9)),

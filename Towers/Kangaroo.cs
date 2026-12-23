@@ -25,7 +25,7 @@ class Kangaroo : Tower
                 new("Unstoppable", "Hits everything, +2 damage", 600, () => (maxHits, damage) = (1000, damage + 2)),
                 new("Triple Throw", "Throws 3 boomerangs", 1600, () => boomerangs = 3)),
             new UpgradePath("Legs",
-                new("Long Throw", "20% longer range", 130, () => Range *= 1.2f),
+                new("Long Throw", "16% longer range", 130, () => Range *= 1.16f),
                 new("Fast Hops", "25% faster", 220, () => Cooldown /= 1.25f),
                 new("Stomp", "Each landing does 4 damage", 500, () => (stompRadius, stompDamage) = (75, 4)),
                 new("Earthquake", "Bigger stomp, 12 damage, slows", 1400, () => (stompRadius, stompDamage) = (115, 12))),

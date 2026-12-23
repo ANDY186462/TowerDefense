@@ -22,6 +22,11 @@ class WaveManager(Map map)
         for (int i = 1; i <= count; i++)
             queue.Enqueue(CreateEnemy(i));
 
+        // Combo boxes come in wave 10, 14, 18 and so on, between the waves with eggs
+        if (Number >= 10 && Number % 4 == 2)
+            for (int i = 0; i < Number / 4 - 1; i++)
+                queue.Enqueue(new ComboBox(map, Number));
+
         // Easter eggs come last: one in wave 12, then more and more every fourth wave
         if (Number >= 12 && Number % 4 == 0)
             for (int i = 0; i < Number / 4 - 2; i++)

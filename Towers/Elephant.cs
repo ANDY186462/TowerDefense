@@ -21,7 +21,7 @@ class Elephant : Tower
                 new("Heavy Water", "+5 damage", 550, () => damage += 5),
                 new("Tsunami", "Huge splash, +8 damage", 1500, () => (splash, damage) = (100, damage + 8))),
             new UpgradePath("Trunk",
-                new("Long Trunk", "20% longer range", 120, () => Range *= 1.2f),
+                new("Long Trunk", "16% longer range", 120, () => Range *= 1.16f),
                 new("Strong Lungs", "25% faster", 220, () => Cooldown /= 1.25f),
                 new("Slippery Water", "Slows food for 2 seconds", 400, () => slowSeconds = 2),
                 new("Fire Hose", "Twice as fast", 1100, () => Cooldown /= 2)),

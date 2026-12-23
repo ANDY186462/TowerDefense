@@ -23,8 +23,8 @@ class Hippo : Tower
                 new("Heavy Waves", "+7 damage", 950, () => damage += 7),
                 new("Monsoon", "+18 damage, pushes further", 2400, () => (damage, push) = (damage + 18, 60))),
             new UpgradePath("Swimming",
-                new("Snorkel", "50% longer range", 180, () => Range *= 1.5f),
-                new("Swim Training", "25% faster, 20% longer range", 280, () => (Cooldown, Range) = (Cooldown / 1.25f, Range * 1.2f)),
+                new("Snorkel", "40% longer range", 180, () => Range *= 1.4f),
+                new("Swim Training", "25% faster, 16% longer range", 280, () => (Cooldown, Range) = (Cooldown / 1.25f, Range * 1.16f)),
                 new("Cold Water", "Slows food for 2 seconds", 550, () => slowSeconds = 2),
                 new("Captain", "Twice as fast", 1600, () => Cooldown /= 2)),
         ];

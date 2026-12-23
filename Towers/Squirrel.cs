@@ -21,7 +21,7 @@ class Squirrel : Tower
                 new("Exploding Acorns", "Hits everything close by", 1200, () => (splash, damage) = (45, damage + 0.5f))),
             new UpgradePath("Energy",
                 new("Light Snack", "20% faster", 100, () => Cooldown /= 1.2f),
-                new("Tall Tree", "25% longer range", 150, () => Range *= 1.25f),
+                new("Tall Tree", "20% longer range", 150, () => Range *= 1.2f),
                 new("Sugar Rush", "40% faster", 400, () => Cooldown /= 1.4f),
                 new("Too Much Coffee", "Twice as fast", 800, () => Cooldown /= 2)),
         ];

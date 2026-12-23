@@ -8,7 +8,7 @@ static class Settings
     public const float TowerRadius = 18;
 
     /// <summary>Makes the range of all animals shorter or longer. The eagle still flies over the whole map.</summary>
-    public const float RangeFactor = 0.55f;
+    public const float RangeFactor = 0.6875f;
 
     public const int StartMoney = 300;
     public const int StartLives = 100;

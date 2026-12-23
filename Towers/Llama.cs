@@ -21,7 +21,7 @@ class Llama : Tower
                 new("Super Spit", "+13 damage, 40% faster", 1000, () => (damage, Cooldown) = (damage + 13, Cooldown / 1.4f)),
                 new("Mega Spit", "+35 damage", 2400, () => damage += 35)),
             new UpgradePath("Focus",
-                new("Binoculars", "50% longer range", 250, () => Range *= 1.5f),
+                new("Binoculars", "40% longer range", 250, () => Range *= 1.4f),
                 new("Fast Chewing", "25% faster", 350, () => Cooldown /= 1.25f),
                 new("Double Spit", "Hits 2 enemies at once", 850, () => Targets = 2),
                 new("Rapid Spit", "Twice as fast", 2000, () => Cooldown /= 2)),
