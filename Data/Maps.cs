@@ -71,7 +71,7 @@ static class Maps
                 new(840, 375, 21, TreeKind.Snowman), new(155, 200, 20, TreeKind.Snowman),
             ],
         },
-        new("Thailand", new Color(62, 98, 96, 255), Curve(
+        new("Khao San Road", new Color(134, 196, 112, 255), Curve(
             [new(-30, 95), new(130, 90), new(285, 98), new(330, 158), new(255, 206), new(120, 208), new(75, 258), new(140, 304),
              new(300, 298), new(400, 262), .. marketEnd]))
         {
@@ -79,8 +79,9 @@ static class Maps
                 [new(990, 105), new(830, 92), new(670, 92), new(618, 150), new(695, 202), new(835, 204), new(888, 256), new(820, 306),
                  new(660, 300), new(560, 265), .. marketEnd]),
             Theme = Theme.Thailand,
+            GravelLength = 790,
             FoodSpeed = 0.72f, // the paths are short, and the market is crowded
-            PathColor = new Color(214, 176, 130, 255),
+            PathColor = new Color(136, 134, 146, 255),
             ShoreColor = new Color(244, 222, 170, 255), // white sand along the water
             Water = River(36, new(-60, 392), new(130, 396), new(320, 384), new(500, 396), new(690, 384), new(860, 392), new(1020, 384)),
             Boats = [new(205, 392), new(705, 387), new(930, 390)],
@@ -92,12 +93,19 @@ static class Maps
             ],
             Trees =
             [
-                new(55, 155, 21, TreeKind.Stall),
-                new(200, 255, 19, TreeKind.Stall), new(765, 255, 19, TreeKind.Stall), new(930, 180, 21, TreeKind.Stall),
-                new(45, 478, 22, TreeKind.Chedi), new(125, 480, 23, TreeKind.Stall), new(210, 486, 21, TreeKind.TukTuk),
-                new(300, 478, 23, TreeKind.Stall), new(440, 484, 21, TreeKind.CoconutPalm), new(930, 325, 22, TreeKind.CoconutPalm),
-                new(745, 146, 17, TreeKind.Chedi), new(365, 215, 20, TreeKind.CoconutPalm), new(40, 318, 20, TreeKind.CoconutPalm), new(585, 45, 18, TreeKind.CoconutPalm),
-                new(375, 484, 14, TreeKind.Barrels), new(580, 340, 13, TreeKind.Barrels),
+                // Along the top
+                new(362, 40, 16, TreeKind.Stall), new(600, 46, 17, TreeKind.CoconutPalm), new(690, 36, 16, TreeKind.Stall),
+                new(785, 40, 15, TreeKind.NeonSign),
+                // Left side
+                new(48, 156, 19, TreeKind.Stall), new(228, 152, 16, TreeKind.Moped), new(205, 256, 17, TreeKind.Chedi),
+                new(32, 312, 19, TreeKind.CoconutPalm),
+                // Around the temple
+                new(382, 196, 18, TreeKind.TukTuk), new(574, 204, 15, TreeKind.Moped), new(400, 335, 11, TreeKind.Barrels),
+                // Right side
+                new(740, 150, 17, TreeKind.Stall), new(790, 254, 18, TreeKind.CoconutPalm), new(930, 175, 20, TreeKind.Chedi),
+                new(690, 252, 15, TreeKind.NeonSign), new(925, 325, 20, TreeKind.TukTuk),
+                // Along the bottom
+                new(50, 484, 19, TreeKind.CoconutPalm), new(180, 480, 21, TreeKind.Stall), new(438, 482, 18, TreeKind.Moped),
             ],
         },
     ];

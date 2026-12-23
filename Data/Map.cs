@@ -6,7 +6,7 @@ record Pond(float X, float Y, float Radius)
 
 enum Theme { Grass, Jungle, Desert, Snow, Thailand }
 
-enum TreeKind { Leafy, Palm, Cactus, Rock, SnowPine, IceBlock, Snowman, Stall, Barrels, CoconutPalm, Chedi, TukTuk }
+enum TreeKind { Leafy, Palm, Cactus, Rock, SnowPine, IceBlock, Snowman, Stall, Barrels, CoconutPalm, Chedi, TukTuk, Moped, NeonSign }
 
 /// <summary>A tree, cactus or big rock. The middle of it blocks the view.</summary>
 record Tree(float X, float Y, float Size, TreeKind Kind = TreeKind.Leafy)
@@ -55,6 +55,9 @@ class Map(string name, Color ground, Vector2[] path)
 
     /// <summary>Makes all food slower or faster on this map.</summary>
     public float FoodSpeed { get; init; } = 1;
+
+    /// <summary>How much of the end of every route that is gravel, in pixels.</summary>
+    public float GravelLength { get; init; }
 
     /// <summary>A second entrance, if the map has one.</summary>
     public Vector2[]? SecondPath { get; init; }
@@ -150,8 +153,10 @@ class Map(string name, Color ground, Vector2[] path)
         DrawRoad(Settings.PathWidth + 6, Paint.Shade(PathColor, -0.35f));
         DrawRoad(Settings.PathWidth, PathColor);
         if (Ice.Length > 0) foreach (var route in Routes) DrawIcyRoad(route);
+        if (Theme == Theme.Thailand) foreach (var route in Routes) DrawRoadMarkings(route);
 
         foreach (var d in decorations.Where(d => d.OnPath)) DrawDecoration(d);
+        if (GravelLength > 0) DrawGravel();
         if (Water.Length > 0) foreach (var route in Routes) DrawBridges(route);
         foreach (var p in Pyramids) DrawPyramid(p);
         foreach (var igloo in Igloos) DrawIgloo(igloo);
@@ -173,7 +178,9 @@ class Map(string name, Color ground, Vector2[] path)
             else if (Trees[i].Kind == TreeKind.Barrels) DrawBarrels(Trees[i]);
             else if (Trees[i].Kind == TreeKind.CoconutPalm) DrawCoconutPalm(Trees[i], i);
             else if (Trees[i].Kind == TreeKind.Chedi) DrawChedi(Trees[i]);
-            else if (Trees[i].Kind == TreeKind.TukTuk) DrawTukTuk(Trees[i]);
+            else if (Trees[i].Kind == TreeKind.TukTuk) DrawTukTuk(Trees[i], i);
+            else if (Trees[i].Kind == TreeKind.Moped) DrawMoped(Trees[i]);
+            else if (Trees[i].Kind == TreeKind.NeonSign) DrawNeonSign(Trees[i], i);
             else DrawTree(Trees[i], i);
         }
         if (Theme == Theme.Snow) DrawFallingSnow();
@@ -618,11 +625,11 @@ class Map(string name, Color ground, Vector2[] path)
         DrawLineEx(pos + new Vector2(-s * 0.3f, -s * 0.72f), pos + new Vector2(-s * 0.22f, -s * 1.05f), 2.6f, Fade(Color.White, 0.6f));
     }
 
-    static void DrawTukTuk(Tree tree)
+    static void DrawTukTuk(Tree tree, int index)
     {
         float s = tree.Size;
         var pos = tree.Pos;
-        var blue = new Color(44, 116, 214, 255);
+        var blue = index % 2 == 0 ? new Color(44, 116, 214, 255) : new Color(226, 70, 120, 255);
         var yellow = new Color(255, 208, 66, 255);
 
         // Wheels, body, windscreen and roof
@@ -646,6 +653,112 @@ class Map(string name, Color ground, Vector2[] path)
         var light = pos + new Vector2(s * 1.12f, s * 0.2f);
         for (int i = 4; i > 0; i--) Paint.Circle(light, 3 + i * 3, Fade(new Color(255, 236, 160, 255), 0.1f));
         Paint.Ball(light, 4, new Color(255, 240, 180, 255));
+    }
+
+    // The asphalt ends and the food walks on over sand and gravel.
+    // Each layer is drawn for all routes before the next, so they melt together where they meet
+    void DrawGravel()
+    {
+        const float Half = Settings.PathWidth / 2;
+        var sand = new Color(222, 184, 126, 255);
+
+        void Layer(float skip, float radius, float wobble, Color color)
+        {
+            foreach (var route in Routes)
+                for (float d = route.Length - GravelLength + skip; d < route.Length; d += 5)
+                    Paint.Circle(route.PointAt(d).Pos, radius + MathF.Sin(d * 0.21f) * wobble, color);
+        }
+        Layer(14, Half + 4, 1.4f, Paint.Shade(sand, -0.38f));
+        Layer(0, Half + 1, 1.4f, sand);
+        Layer(8, Half - 7, 2.5f, Paint.Shade(sand, 0.14f));
+
+        // Loose sand and stones that spill out on the asphalt, and gravel all the way to the end
+        Color[] stones = [Paint.Shade(sand, -0.32f), Paint.Shade(sand, 0.45f), new(150, 140, 132, 255), Paint.Shade(sand, -0.18f)];
+        var random = new Random(23);
+        foreach (var route in Routes)
+        {
+            float start = route.Length - GravelLength;
+            for (int i = 0; i < 16; i++)
+            {
+                var (pos, direction) = route.PointAt(start - 18 - random.NextSingle() * 26);
+                var side = new Vector2(-direction.Y, direction.X) * (random.NextSingle() * 2 - 1) * (Half - 4);
+                Paint.Circle(pos + side, 1.4f + random.NextSingle() * 2.6f, sand);
+            }
+            for (float d = start; d < route.Length; d += 7)
+            {
+                var (pos, direction) = route.PointAt(d);
+                var side = new Vector2(-direction.Y, direction.X) * (random.NextSingle() * 2 - 1) * (Half - 3);
+                float size = 1.1f + random.NextSingle() * 1.9f;
+                Paint.Circle(pos + side + new Vector2(0.6f, 1), size, Paint.Shade(sand, -0.4f));
+                Paint.Circle(pos + side, size, stones[random.Next(stones.Length)]);
+            }
+        }
+    }
+
+    // A white dashed line, so the path looks like a real street
+    void DrawRoadMarkings(Route route)
+    {
+        for (float d = 0; d < route.Length - GravelLength - 30; d += 30)
+        {
+            var (a, _) = route.PointAt(d);
+            var (b, _) = route.PointAt(d + 13);
+            DrawLineEx(a, b, 2.6f, new Color(236, 230, 210, 255));
+        }
+    }
+
+    // A green delivery moped with a box on the back
+    static void DrawMoped(Tree tree)
+    {
+        float s = tree.Size;
+        var green = new Color(38, 178, 84, 255);
+        var dark = new Color(58, 62, 78, 255);
+        Vector2 At(float x, float y) => tree.Pos + new Vector2(x, y) * s;
+
+        // Wheels
+        foreach (float x in (float[])[-0.72f, 0.82f])
+        {
+            Paint.Circle(At(x, 0.6f), s * 0.36f, Paint.Outline);
+            Paint.Circle(At(x, 0.6f), s * 0.17f, new Color(206, 212, 224, 255));
+        }
+
+        // Body: from the back wheel, over the floor and up to the handlebars
+        Paint.Bar(At(0.82f, 0.6f), At(0.52f, -0.55f), s * 0.17f, new Color(206, 212, 224, 255));
+        Paint.Bar(At(-0.1f, 0.5f), At(0.5f, 0.5f), s * 0.2f, dark);
+        Paint.Bar(At(0.44f, 0.45f), At(0.52f, -0.35f), s * 0.3f, green);
+        Paint.Bar(At(-0.75f, 0.2f), At(-0.12f, 0.24f), s * 0.44f, green);
+        Paint.Bar(At(-0.6f, -0.08f), At(-0.02f, -0.06f), s * 0.17f, dark);
+        Paint.Bar(At(0.36f, -0.66f), At(0.62f, -0.58f), s * 0.12f, dark);
+        DrawLineEx(At(-0.78f, 0.24f), At(-0.2f, 0.26f), 2, Color.White);
+
+        // Delivery box with a picture of a bowl
+        var box = new Rectangle(tree.Pos.X - s * 1.12f, tree.Pos.Y - s * 0.95f, s * 0.8f, s * 0.8f);
+        Paint.RoundedBox(new Rectangle(box.X - 2, box.Y - 2, box.Width + 4, box.Height + 4), 4, Paint.Outline);
+        Paint.RoundedBox(box, 3, green);
+        DrawRectangleRec(new Rectangle(box.X, box.Y + box.Height * 0.2f, box.Width, 2), Paint.Shade(green, -0.3f));
+        DrawCircleSector(new Vector2(box.X + box.Width / 2, box.Y + box.Height * 0.52f), s * 0.23f, 0, 180, 20, Color.White);
+
+        // Headlight
+        for (int i = 4; i > 0; i--) Paint.Circle(At(0.66f, -0.28f), 2 + i * 2.6f, Fade(new Color(255, 236, 160, 255), 0.12f));
+        Paint.Ball(At(0.66f, -0.28f), 3.4f, new Color(255, 240, 180, 255));
+    }
+
+    // A sign on a pole that lights up and blinks now and then
+    static void DrawNeonSign(Tree tree, int index)
+    {
+        string[] words = ["NOODLES", "SMOOTHIE", "MASSAGE"];
+        Color[] colors = [new(255, 92, 158, 255), new(84, 226, 236, 255), new(255, 214, 82, 255)];
+        var color = colors[index % 3];
+        string word = words[index % 3];
+        float s = tree.Size, width = Text.Measure(word, 14) + 16, time = (float)GetTime();
+        bool isLit = MathF.Sin(time * 2.3f + index) > -0.93f;
+
+        Paint.Bar(tree.Pos + new Vector2(0, s), tree.Pos + new Vector2(0, -s * 0.2f), 3, new Color(108, 112, 130, 255));
+        var sign = new Rectangle(tree.Pos.X - width / 2, tree.Pos.Y - s - 6, width, 24);
+        if (isLit)
+            for (int i = 3; i > 0; i--) Paint.RoundedBox(new Rectangle(sign.X - i * 4, sign.Y - i * 4, sign.Width + i * 8, sign.Height + i * 8), 12, Fade(color, 0.12f));
+        Paint.RoundedBox(new Rectangle(sign.X - 2, sign.Y - 2, sign.Width + 4, sign.Height + 4), 8, isLit ? color : Paint.Shade(color, -0.5f));
+        Paint.RoundedBox(sign, 6, new Color(44, 36, 66, 255));
+        Text.DrawCentered(word, tree.Pos.X, sign.Y + 5, 14, isLit ? Paint.Shade(color, 0.45f) : Paint.Shade(color, -0.4f));
     }
 
     static void DrawCoconutPalm(Tree tree, int index)
@@ -884,16 +997,6 @@ class Map(string name, Color ground, Vector2[] path)
         var dark = Paint.Shade(ground, -0.22f);
         switch (d.Kind)
         {
-            case 0 when Theme == Theme.Thailand: // a group of worn paving stones
-                for (int i = 0; i < 5; i++)
-                {
-                    var stone = d.Pos + new Vector2(i % 3 * 15 - 15 + i / 3 * 7, i / 3 * 11);
-                    Paint.RoundedBox(new Rectangle(stone.X, stone.Y, 13, 9), 3, Paint.Shade(ground, 0.05f + i % 2 * 0.05f));
-                }
-                break;
-            case 1 when Theme == Theme.Thailand: // single paving stone
-                Paint.RoundedBox(new Rectangle(d.Pos.X, d.Pos.Y, 12, 8), 3, Paint.Shade(ground, d.Size > 6 ? 0.08f : -0.14f));
-                break;
             case 2 when Theme == Theme.Thailand: // frangipani flowers
                 for (int i = 0; i < 5; i++)
                 {
