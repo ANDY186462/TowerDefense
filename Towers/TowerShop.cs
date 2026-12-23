@@ -9,6 +9,7 @@ static class TowerShop
         new(pos => new Penguin(pos)),
         new(pos => new Squirrel(pos)),
         new(pos => new Kangaroo(pos)),
+        new(pos => new Hippo(pos)),
         new(pos => new Llama(pos)),
         new(pos => new Eagle(pos)),
     ];

@@ -8,6 +8,7 @@ abstract class Enemy(Map map, float health, float speed, float travelled = 0)
     float poisonTimer, poisonDamage;
     Action? onPoisonKill;
     bool isBrittle;
+    float pushTimer; // counts down until it can be pushed again
     float freezeTimer = -100; // below zero it counts how long ago the ice melted
 
     const float FreezeImmunity = 3; // seconds after thawing before it can be frozen again
@@ -38,6 +39,7 @@ abstract class Enemy(Map map, float health, float speed, float travelled = 0)
     {
         slowTimer -= dt;
         freezeTimer -= dt;
+        pushTimer -= dt;
         UpdatePoison(dt);
         if (IsFrozen) return;
 
@@ -78,6 +80,15 @@ abstract class Enemy(Map map, float health, float speed, float travelled = 0)
         if (!CanBeFrozen) return;
         freezeTimer = seconds;
         isBrittle = brittle; // brittle food takes 50% more damage while it is frozen
+    }
+
+    /// <summary>Moves the enemy back along the path. It cannot happen again for a few seconds.</summary>
+    public void PushBack(float distance)
+    {
+        if (pushTimer > 0) return;
+        pushTimer = 4;
+        Travelled = Math.Max(0, Travelled - distance);
+        (Pos, Direction) = map.PointAt(Travelled);
     }
 
     /// <summary>New enemies that appear when this one dies. Most types leave nothing behind.</summary>

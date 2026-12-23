@@ -20,6 +20,13 @@ abstract class Tower(Vector2 pos)
     protected float Cooldown { get; set; } = 1;            // seconds between shots
     protected int Targets { get; set; } = 1;               // enemies attacked at the same time
 
+    /// <summary>Water animals can only be placed in water, and all others only on land.</summary>
+    public virtual bool LivesInWater => false;
+    /// <summary>Most animals cannot hit food that is behind a tree.</summary>
+    public virtual bool SeesPastTrees => false;
+    /// <summary>The map it stands on. Set when it is placed.</summary>
+    public Map? Map { get; set; }
+
     public UpgradePath[] Paths { get; protected init; } = [];
     public int Kills { get; private set; }
 
@@ -91,7 +98,7 @@ abstract class Tower(Vector2 pos)
         if (timer > 0) return;
 
         var targets = enemies
-            .Where(e => e.IsActive && Vector2.Distance(e.Pos, Pos) <= Range)
+            .Where(e => e.IsActive && Vector2.Distance(e.Pos, Pos) <= Range && CanSee(e))
             .OrderByDescending(Priority)
             .Take(Targets)
             .ToList();
@@ -102,6 +109,8 @@ abstract class Tower(Vector2 pos)
         timer = Cooldown;
         TimeSinceShot = 0;
     }
+
+    bool CanSee(Enemy enemy) => SeesPastTrees || Map == null || Map.CanSee(Pos, enemy.Pos);
 
     /// <summary>Sends something towards the enemy. Most towers use a shot that follows it.</summary>
     protected virtual void Fire(Enemy target, Vector2 aim, List<Projectile> shots) =>
@@ -133,6 +142,16 @@ abstract class Tower(Vector2 pos)
 
     public void DrawAt(Vector2 pos)
     {
+        DrawBase(pos);
+
+        // Recoil: the weapon jumps back right after a shot
+        float recoil = 4 * Math.Clamp(timer / Cooldown * 4 - 3, 0, 1);
+        DrawWeapon(pos - aim * recoil, aim);
+    }
+
+    /// <summary>What it stands on.</summary>
+    protected virtual void DrawBase(Vector2 pos)
+    {
         const float r = Settings.TowerRadius;
         Paint.Shadow(pos, r + 1);
         Paint.Circle(pos, r + 1, Paint.Outline);
@@ -141,10 +160,6 @@ abstract class Tower(Vector2 pos)
         Paint.Circle(pos, r - 1, new Color(122, 80, 48, 255));
         Paint.Circle(pos, r - 4, new Color(214, 170, 112, 255));
         DrawRing(pos, r - 8, r - 7, 0, 360, 48, new Color(178, 132, 82, 255));
-
-        // Recoil: the weapon jumps back right after a shot
-        float recoil = 4 * Math.Clamp(timer / Cooldown * 4 - 3, 0, 1);
-        DrawWeapon(pos - aim * recoil, aim);
     }
 
     /// <summary>What the tower throws or shoots. Override it to change the look.</summary>

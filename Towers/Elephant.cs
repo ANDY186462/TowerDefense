@@ -45,8 +45,16 @@ class Elephant : Tower
     protected override void DrawWeapon(Vector2 pos, Vector2 aim)
     {
         var side = new Vector2(-aim.Y, aim.X);
+        int first = Paths[0].Level, second = Paths[1].Level; // decides which equipment it wears
         var skin = new Color(150, 160, 184, 255);
         var pink = new Color(232, 170, 180, 255);
+
+        if (first == 4) Outfit.Glow(pos, 36, Color);
+
+        // Water tanks on its back
+        if (first >= 2)
+            foreach (int s in (int[])[-1, 1])
+                Paint.Bar(pos - aim * 9 + side * s * 5, pos - aim * 17 + side * s * 5, 7, first >= 3 ? new Color(40, 110, 220, 255) : Color);
 
         // Big ears
         foreach (int s in (int[])[-1, 1])
@@ -55,19 +63,37 @@ class Elephant : Tower
             Paint.Circle(pos - aim * 1.5f + side * s * 13, 5, pink);
         }
 
-        // Tusks
-        Paint.Bar(pos + aim * 8 + side * 5, pos + aim * 15 + side * 6.5f, 2.4f, Color.White);
-        Paint.Bar(pos + aim * 8 - side * 5, pos + aim * 15 - side * 6.5f, 2.4f, Color.White);
+        // Tusks: long and golden after the third upgrade
+        float tusk = first >= 3 ? 21 : 15;
+        foreach (int s in (int[])[-1, 1])
+            Paint.Bar(pos + aim * 8 + side * s * 5, pos + aim * tusk + side * s * (first >= 3 ? 9 : 6.5f), 2.6f, first >= 3 ? Outfit.Gold : Color.White);
 
         // Head and trunk. The trunk is a row of circles that get smaller
         Paint.Ball(pos, 11.5f, skin);
-        for (int i = 0; i <= 8; i++) Paint.Circle(pos + aim * (7 + i * 2), 6.4f - i * 0.25f, Paint.Outline);
-        for (int i = 0; i <= 8; i++) Paint.Circle(pos + aim * (7 + i * 2), 4.6f - i * 0.25f, skin);
-        for (int i = 2; i <= 6; i += 2)
-            DrawLineEx(pos + aim * (7 + i * 2) + side * 2.6f, pos + aim * (7 + i * 2) - side * 2.6f, 1, Paint.Shade(skin, -0.3f));
-        Paint.Circle(pos + aim * 23.5f, 2, Color);
+        int parts = second >= 1 ? 11 : 8;
+        for (int i = 0; i <= parts; i++) Paint.Circle(pos + aim * (7 + i * 2), 6.4f - i * 0.2f, Paint.Outline);
+        for (int i = 0; i <= parts; i++) Paint.Circle(pos + aim * (7 + i * 2), 4.6f - i * 0.2f, skin);
+        for (int i = 2; i <= parts - 2; i += 2)
+            DrawLineEx(pos + aim * (7 + i * 2) + side * 2.6f, pos + aim * (7 + i * 2) - side * 2.6f, second >= 3 ? 1.8f : 1,
+                second >= 3 ? Color : Paint.Shade(skin, -0.3f));
+
+        // Water at the end of the trunk, or a brass nozzle
+        var tip = pos + aim * (7.5f + parts * 2);
+        if (second == 4) Paint.Bar(tip - aim * 3, tip + aim * 3, 8, Outfit.Gold);
+        if (first >= 1) Paint.Ball(tip + aim * 2, 4 + first, Color);
+        else Paint.Circle(tip, 2, Color);
 
         Paint.Circle(pos + aim * 1.5f + side * 7.5f, 1.9f, Paint.Outline);
         Paint.Circle(pos + aim * 1.5f - side * 7.5f, 1.9f, Paint.Outline);
+
+        // On its head: a cloth, a fire helmet or the crown of the sea
+        if (second is 2 or 3 && first < 4) Outfit.Helmet(pos - aim * 3, aim, 6.5f, Outfit.Red, Outfit.Gold);
+        if (second == 4)
+        {
+            Paint.Ball(pos - aim * 3, 10.5f, Outfit.Red);
+            Outfit.Helmet(pos - aim * 3, aim, 7, Outfit.Red, Outfit.Gold);
+            Paint.Ball(pos + aim * 4, 3, Outfit.Gold);
+        }
+        if (first == 4) Outfit.Crown(pos - aim * 4.5f, 5, Outfit.Gold, new Color(80, 230, 230, 255));
     }
 }

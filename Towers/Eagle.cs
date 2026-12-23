@@ -8,6 +8,8 @@ class Eagle : Tower
     public override int Cost => 900;
     public override Color Color => new(255, 196, 60, 255);
 
+    public override bool SeesPastTrees => true;
+
     public Eagle(Vector2 pos) : base(pos)
     {
         birds = [new Bird(pos)];
@@ -56,7 +58,7 @@ class Eagle : Tower
 
     public override void DrawAbove()
     {
-        foreach (var bird in birds) bird.Draw();
+        foreach (var bird in birds) bird.Draw(Paths[0].Level, Paths[1].Level);
     }
 
     // On the tree stump: a nest, and the eagle when it is at home
@@ -74,6 +76,6 @@ class Eagle : Tower
             DrawLineEx(pos + a * 13, pos + b * 9, 1.5f, Paint.Shade(straw, 0.3f));
         }
 
-        if (!birds[0].IsFlying) Bird.DrawAt(pos, aim, wingSpan: 0.45f);
+        if (!birds[0].IsFlying) Bird.DrawAt(pos, aim, wingSpan: 0.45f, Paths[0].Level, Paths[1].Level);
     }
 }

@@ -42,14 +42,31 @@ class Penguin : Tower
     protected override void DrawWeapon(Vector2 pos, Vector2 aim)
     {
         var side = new Vector2(-aim.Y, aim.X);
+        int first = Paths[0].Level, second = Paths[1].Level; // decides which equipment it wears
         var dark = new Color(58, 66, 98, 255);
         var orange = new Color(250, 160, 50, 255);
+        var ice = new Color(130, 215, 255, 255);
 
-        // Tail and flippers, with a snowball in one of them
+        if (first == 4) Outfit.Glow(pos, 36, ice);
+
+        // Jetpack
+        if (second >= 3)
+            foreach (int s in (int[])[-1, 1])
+            {
+                if (second == 4) Outfit.Flames(pos - aim * 20 + side * s * 5, -aim, 5);
+                Paint.Bar(pos - aim * 8 + side * s * 5, pos - aim * 17 + side * s * 5, 7, second == 4 ? Outfit.Red : Outfit.Steel);
+            }
+
+        // Tail and flippers. The flippers grow with the second path
         Paint.Ball(pos - aim * 11, 4, dark);
-        Paint.Bar(pos + side * 9, pos + side * 13 + aim * 8, 5, dark);
-        Paint.Bar(pos - side * 9, pos - side * 13 + aim * 8, 5, dark);
-        Paint.Ball(pos - side * 13 + aim * 12, 5, Color);
+        float reach = second >= 1 ? 16 : 13;
+        foreach (int s in (int[])[-1, 1])
+            Paint.Bar(pos + side * s * 9, pos + side * s * reach + aim * 8, second >= 1 ? 6.5f : 5, dark);
+
+        // Snowballs: bigger, icy and at last one in each flipper
+        var ball = first >= 2 || second >= 3 ? ice : Color;
+        Paint.Ball(pos - side * reach + aim * 12, 5 + first * 0.8f, ball);
+        if (first >= 3) Paint.Ball(pos + side * reach + aim * 12, 5 + first * 0.8f, ball);
 
         // Head, white face and beak
         Paint.Ball(pos, 11.5f, dark);
@@ -58,5 +75,15 @@ class Penguin : Tower
         Paint.Bar(pos + aim * 8, pos + aim * 13, 4, orange);
         Paint.Circle(pos + aim * 4.5f + side * 4, 1.9f, Paint.Outline);
         Paint.Circle(pos + aim * 4.5f - side * 4, 1.9f, Paint.Outline);
+
+        if (second >= 2) Outfit.Glasses(pos + aim * 4.5f, aim, 4, 3.2f, orange, second == 4 ? new Color(255, 120, 90, 255) : ice);
+
+        // Woolly hat, or the crown of the ice king
+        if (first is 1 or 2 or 3)
+        {
+            Paint.Ball(pos - aim * 6, 7.5f, first == 1 ? new Color(70, 140, 225, 255) : new Color(60, 180, 215, 255));
+            Paint.Ball(pos - aim * 7, 3.5f, Color.White);
+        }
+        if (first == 4) Outfit.Crown(pos - aim * 7, 5.5f, ice, Color.White);
     }
 }

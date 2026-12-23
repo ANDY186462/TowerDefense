@@ -86,6 +86,8 @@ static class TowerBar
         Text.Draw(tower.Name, area.X + 58, area.Y + 12, 16, affordable ? Color.White : Color.Gray);
         Icons.Coin(new Vector2(area.X + 65, area.Y + 41), 6);
 
+        if (tower.LivesInWater) Icons.Drop(new Vector2(area.X + area.Width - 14, area.Y + 41), 6); // only for water
+
         var priceColor = !affordable ? new Color(240, 110, 100, 255) : selected ? Color.White : Icons.Gold;
         Text.Draw($"{tower.Cost}", area.X + 76, area.Y + 32, 18, priceColor);
     }

@@ -53,19 +53,29 @@ class Bird(Vector2 nest)
         sinceAttack = 100;
     }
 
-    public void Draw()
+    /// <summary>first and second are the upgrade levels, which decide how it looks.</summary>
+    public void Draw(int first, int second)
     {
         if (!IsFlying) return;
         Paint.Circle(pos + new Vector2(14, 22), 13, Fade(Color.Black, 0.2f));
-        DrawAt(pos, heading, wingSpan: 1 + MathF.Sin(time * 14) * 0.18f);
+        DrawAt(pos, heading, wingSpan: 1 + MathF.Sin(time * 14) * 0.18f, first, second);
     }
 
-    public static void DrawAt(Vector2 pos, Vector2 aim, float wingSpan)
+    public static void DrawAt(Vector2 pos, Vector2 aim, float wingSpan, int first, int second)
     {
         var side = new Vector2(-aim.Y, aim.X);
         var brown = new Color(112, 74, 52, 255);
         var white = new Color(250, 248, 240, 255);
         var yellow = new Color(255, 190, 50, 255);
+
+        if (first == 4) Outfit.Glow(pos, 38, Outfit.Gold);
+        if (second >= 3 && wingSpan > 0.6f)
+            for (int i = -2; i <= 2; i++) // wind behind it
+                DrawLineEx(pos - aim * 20 + side * i * 9, pos - aim * (32 - Math.Abs(i) * 3) + side * i * 9, 2, Fade(Color.White, 0.55f));
+
+        // The wings get longer with the second path and golden at the top of the first
+        if (second >= 1 && wingSpan > 0.6f) wingSpan *= 1.15f;
+        var tipColor = first == 4 ? Outfit.Gold : second >= 2 ? new Color(90, 190, 245, 255) : first >= 2 ? Outfit.Steel : brown;
 
         // White tail feathers
         for (int i = -1; i <= 1; i++)
@@ -78,10 +88,20 @@ class Bird(Vector2 nest)
                 var shoulder = pos + aim * (4 - i * 1.6f) + side * s * 5;
                 var tip = shoulder + (side * s * (25 - i * 3) - aim * (3 + i * 3.2f)) * wingSpan;
                 Paint.Bar(shoulder, tip, 5, i % 2 == 0 ? brown : Paint.Shade(brown, 0.15f));
+                if (tipColor.R != brown.R) DrawLineEx(Vector2.Lerp(shoulder, tip, 0.55f), tip, 5, tipColor);
             }
 
         // Body, white head and hooked beak
+        if (first >= 1) // talons
+            foreach (int s in (int[])[-1, 1])
+                Paint.Bar(pos + aim * 4 + side * s * 6, pos + aim * 13 + side * s * 9, 3, first >= 3 ? Outfit.Steel : yellow);
         Paint.Ball(pos - aim * 2, 9, brown);
+        if (second == 4) // pilot scarf
+        {
+            float wave = MathF.Sin((float)GetTime() * 9) * 3;
+            Paint.Bar(pos + aim * 2 - side * 6, pos + aim * 2 + side * 6, 4, Outfit.Red);
+            Paint.Bar(pos + aim * 1, pos - aim * 14 + side * (5 + wave), 4, Outfit.Red);
+        }
         Paint.Bar(pos + aim * 13, pos + aim * 18, 4, yellow);
         Paint.Ball(pos + aim * 9, 7.5f, white);
         foreach (int s in (int[])[-1, 1])
@@ -89,5 +109,13 @@ class Bird(Vector2 nest)
             Paint.Circle(pos + aim * 11 + side * s * 3.6f, 1.9f, Paint.Outline);
             DrawLineEx(pos + aim * 8.5f + side * s * 5.5f, pos + aim * 13 + side * s * 2, 1.4f, Paint.Outline); // strict eyebrow
         }
+
+        if (first == 3) Outfit.Helmet(pos + aim * 6.5f, aim, 6, Outfit.Steel, Outfit.Red);
+        if (second == 4)
+        {
+            Paint.Ball(pos + aim * 6, 6, new Color(134, 84, 50, 255));
+            Outfit.Glasses(pos + aim * 11, aim, 3.6f, 2.8f, Outfit.Gold, new Color(150, 225, 255, 255));
+        }
+        if (first == 4) Outfit.Crown(pos + aim * 5, 3.8f, Outfit.Gold, Outfit.Red);
     }
 }

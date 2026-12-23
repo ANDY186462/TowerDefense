@@ -129,24 +129,26 @@ class Game(Map map)
         if (!CanPlace(pos)) return;
 
         var tower = TowerShop.Items[Selected].Create(pos);
+        tower.Map = map;
         towers.Add(tower);
         Money -= tower.Cost;
     }
 
     bool CanPlace(Vector2 pos) =>
         Money >= TowerShop.Items[Selected].Preview.Cost
-        && map.CanBuildAt(pos)
+        && map.CanBuildAt(pos, TowerShop.Items[Selected].Preview.LivesInWater)
         && !Hud.Covers(pos, Settings.TowerRadius)
         && towers.All(t => Vector2.Distance(t.Pos, pos) >= Settings.TowerRadius * 2);
 
     public void Draw()
     {
         map.Draw();
-        if (Inspected != null) DrawRange(Inspected.Pos, Inspected.Range, Color.White);
+        if (Inspected != null) DrawRange(Inspected, Inspected.Pos, Color.White);
         foreach (var tower in towers) tower.Draw();
         foreach (var enemy in enemies) enemy.Draw();
         foreach (var shot in shots) shot.Draw();
         foreach (var effect in effects) effect.Draw();
+        map.DrawAbove();
         foreach (var tower in towers) tower.DrawAbove();
 
         if (!IsOver) DrawPlacementPreview();
@@ -167,13 +169,27 @@ class Game(Map map)
 
         var preview = TowerShop.Items[Selected].Preview;
         var rangeColor = CanPlace(mouse) ? Color.White : Color.Red;
-        DrawRange(mouse, preview.Range, rangeColor);
+        DrawRange(preview, mouse, rangeColor);
         preview.DrawAt(mouse);
     }
 
-    static void DrawRange(Vector2 center, float range, Color color)
+    // Shows what the tower can reach. Trees leave a shadow where it cannot see
+    void DrawRange(Tower tower, Vector2 center, Color color)
     {
-        Paint.Circle(center, range, Fade(color, 0.18f));
-        DrawRing(center, range - 2, range, 0, 360, 96, Fade(color, 0.6f));
+        const int Rays = 240;
+
+        Vector2 Edge(int i)
+        {
+            float angle = -i * MathF.Tau / Rays;
+            var direction = new Vector2(MathF.Cos(angle), MathF.Sin(angle));
+            return center + direction * (tower.SeesPastTrees ? tower.Range : map.ViewDistance(center, direction, tower.Range));
+        }
+
+        for (int i = 0; i < Rays; i++)
+        {
+            Vector2 a = Edge(i), b = Edge(i + 1);
+            DrawTriangle(center, a, b, Fade(color, 0.2f));
+            DrawLineEx(a, b, 2, Fade(color, 0.6f));
+        }
     }
 }

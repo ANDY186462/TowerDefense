@@ -1,5 +1,5 @@
 /// <summary>Flies out and back again, and can hit each enemy once in each direction.</summary>
-class Boomerang(Vector2 start, Vector2 direction, float reach, float size, int maxHits, Action<Enemy> onHit) : Projectile
+class Boomerang(Vector2 start, Vector2 direction, float reach, float size, int maxHits, Color color, Action<Enemy> onHit) : Projectile
 {
     public const float Speed = 380;
 
@@ -38,14 +38,13 @@ class Boomerang(Vector2 start, Vector2 direction, float reach, float size, int m
                 onHit(enemy);
     }
 
-    public override void Draw() => DrawAt(Pos, travelled * 0.06f, size);
+    public override void Draw() => DrawAt(Pos, travelled * 0.06f, size, color);
 
-    public static void DrawAt(Vector2 pos, float angle, float size = 1)
+    public static void DrawAt(Vector2 pos, float angle, float size, Color color)
     {
-        var wood = new Color(236, 170, 70, 255);
         Vector2 Arm(float a) => pos + new Vector2(MathF.Cos(a), MathF.Sin(a)) * 10 * size;
-        Paint.Bar(pos, Arm(angle - 0.85f), 4 * size, wood);
-        Paint.Bar(pos, Arm(angle + 0.85f), 4 * size, wood);
-        Paint.Circle(pos, 2.4f * size, wood);
+        Paint.Bar(pos, Arm(angle - 0.85f), 4 * size, color);
+        Paint.Bar(pos, Arm(angle + 0.85f), 4 * size, color);
+        Paint.Circle(pos, 2.4f * size, color);
     }
 }

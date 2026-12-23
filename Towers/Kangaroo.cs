@@ -30,6 +30,14 @@ class Kangaroo : Tower
         ];
     }
 
+    Color BoomerangColor => Paths[0].Level switch
+    {
+        4 => Outfit.Gold,
+        3 => Outfit.Steel,
+        >= 1 => new Color(240, 100, 60, 255),
+        _ => Color,
+    };
+
     protected override void OnHit(Enemy enemy) => Damage(enemy, damage);
 
     protected override void Fire(Enemy target, Vector2 aim, List<Projectile> shots)
@@ -38,7 +46,7 @@ class Kangaroo : Tower
         {
             float angle = (i - (boomerangs - 1) / 2f) * 0.4f;
             var direction = Vector2.Transform(aim, Matrix3x2.CreateRotation(angle));
-            shots.Add(new Boomerang(Pos, direction, Range + 10, size, maxHits, OnHit));
+            shots.Add(new Boomerang(Pos, direction, Range + 10, size, maxHits, BoomerangColor, OnHit));
         }
         hasLanded = false;
     }
@@ -67,6 +75,7 @@ class Kangaroo : Tower
         var side = new Vector2(-aim.Y, aim.X);
         var fur = new Color(198, 134, 84, 255);
         var cream = new Color(246, 220, 184, 255);
+        int first = Paths[0].Level, second = Paths[1].Level; // decides which equipment it wears
 
         // The hop: up and down once, while the shadow stays on the ground
         float t = Math.Clamp(TimeSinceShot / HopTime, 0, 1);
@@ -74,17 +83,35 @@ class Kangaroo : Tower
         if (height > 0) Paint.Circle(pos, 11 - height * 0.2f, Fade(Color.Black, 0.3f));
         pos.Y -= height;
 
+        if (first == 4) Outfit.Glow(pos, 34, Outfit.Gold);
+
         // Thick tail and big feet
         for (int i = 8; i >= 0; i--) Paint.Circle(pos - aim * (6 + i * 1.8f), 5.8f - i * 0.35f, Paint.Outline);
         for (int i = 8; i >= 0; i--) Paint.Circle(pos - aim * (6 + i * 1.8f), 4 - i * 0.35f, fur);
+        var shoes = second switch { 4 => Outfit.Gold, >= 2 => Outfit.Red, _ => Paint.Shade(fur, -0.12f) };
         foreach (int s in (int[])[-1, 1])
-            Paint.Bar(pos - aim * 5 + side * s * 9, pos + aim * 5 + side * s * 11, 5, Paint.Shade(fur, -0.12f));
+        {
+            Paint.Bar(pos - aim * 5 + side * s * 9, pos + aim * 5 + side * s * 11, second >= 3 ? 8 : second >= 2 ? 6.5f : 5, shoes);
+            if (second >= 2) DrawLineEx(pos - aim * 3 + side * s * 9.5f, pos + aim * 2 + side * s * 10.5f, 1.6f, Color.White);
+        }
+
+        // The hero cape
+        if (second == 4) Outfit.Cape(pos, aim, Outfit.Red);
+
+        // Spare boomerangs on its back
+        if (first == 4)
+            foreach (int s in (int[])[-1, 1])
+                Boomerang.DrawAt(pos - aim * 13 + side * s * 9, MathF.Atan2(aim.Y, aim.X) + s * 0.6f, 1.2f, Outfit.Gold);
 
         // The boomerang is only in its paw when it is not flying
-        Paint.Ball(pos + aim * 10 - side * 7, 3.4f, fur);
-        Paint.Ball(pos + aim * 10 + side * 7, 3.4f, fur);
+        foreach (int s in (int[])[-1, 1])
+        {
+            if (second >= 3) Paint.Ball(pos + aim * 11 + side * s * 8, 5.5f, Outfit.Red); // boxing gloves
+            else Paint.Ball(pos + aim * 10 + side * s * 7, 3.4f, fur);
+            if (second is 1 or 2) DrawLineEx(pos + aim * 7 + side * s * 9, pos + aim * 10 + side * s * 4, 2.4f, Outfit.Red);
+        }
         if (TimeSinceShot > 2 * (Range + 10) / Boomerang.Speed)
-            Boomerang.DrawAt(pos + aim * 14 - side * 9, MathF.Atan2(-aim.Y, -aim.X), size);
+            Boomerang.DrawAt(pos + aim * 14 - side * 9, MathF.Atan2(-aim.Y, -aim.X), size, BoomerangColor);
 
         // Long ears, head and face
         foreach (int s in (int[])[-1, 1])
@@ -97,5 +124,8 @@ class Kangaroo : Tower
         Paint.Circle(pos + aim * 9.5f, 2, Paint.Outline);
         Paint.Circle(pos + aim * 2.5f + side * 4.8f, 1.8f, Paint.Outline);
         Paint.Circle(pos + aim * 2.5f - side * 4.8f, 1.8f, Paint.Outline);
+
+        if (first >= 2 && first < 4) Outfit.Headband(pos - aim * 1.5f, aim, 8.5f, BoomerangColor);
+        if (first == 4) Outfit.Crown(pos - aim * 5, 4, Outfit.Gold, Outfit.Red);
     }
 }

@@ -39,7 +39,7 @@ class Llama : Tower
     protected override void DrawShot(Vector2 pos, Vector2 direction)
     {
         DrawLineEx(pos - direction * 40, pos, 4, Fade(Color, 0.4f));
-        Paint.Ball(pos, 6, Color);
+        Paint.Ball(pos, 6 + Paths[0].Level, Color);
         Paint.Circle(pos - direction * 11, 3, Color);
         Paint.Circle(pos - direction * 18, 2, Color);
     }
@@ -49,6 +49,11 @@ class Llama : Tower
         var side = new Vector2(-aim.Y, aim.X);
         var wool = new Color(250, 238, 216, 255);
         var face = new Color(226, 190, 148, 255);
+        int first = Paths[0].Level, second = Paths[1].Level; // decides which equipment it wears
+
+        if (first == 4) Outfit.Glow(pos, 38, Color);
+        if (first == 4) Outfit.Cape(pos - aim * 6, aim, new Color(130, 60, 190, 255), 22);
+        if (second == 4) wool = new Color(120, 146, 92, 255); // camouflage
 
         // Curly wool: a ring of small balls around the body
         var body = pos - aim * 5;
@@ -72,11 +77,32 @@ class Llama : Tower
         Paint.Ball(pos + aim * 8, 7.5f, face);
         Paint.Ball(pos + aim * 15, 5, face);
         Paint.Circle(pos + aim * 13, 4.6f, face);
+
+        // Cheeks full of spit
+        if (first >= 1)
+            foreach (int s in (int[])[-1, 1])
+                Paint.Ball(pos + aim * 13 + side * s * 5, 3 + first * 0.6f, first >= 2 ? Color : face);
         Paint.Circle(pos + aim * 4, 4.5f, wool);
         Paint.Circle(pos + aim * 5 + side * 3, 3, wool);
         Paint.Circle(pos + aim * 5 - side * 3, 3, wool);
         Paint.Circle(pos + aim * 10 + side * 4.8f, 1.8f, Paint.Outline);
         Paint.Circle(pos + aim * 10 - side * 4.8f, 1.8f, Paint.Outline);
         Paint.Circle(pos + aim * 17.5f, 1.8f, Paint.Outline);
+        if (first >= 2) Paint.Circle(pos + aim * 20, 2.4f, Color);
+
+        // Sunglasses for the first path, sniper equipment for the second
+        if (second >= 1)
+        {
+            var lens = second == 4 ? new Color(255, 60, 60, 255) : new Color(110, 220, 255, 255);
+            foreach (int s in (int[])[-1, 1])
+                if (s == 1 || second >= 3) Paint.Bar(pos + aim * 9 + side * s * 5, pos + aim * 16 + side * s * 6, 5, new Color(64, 70, 84, 255));
+            foreach (int s in (int[])[-1, 1])
+                if (s == 1 || second >= 3) Paint.Circle(pos + aim * 17 + side * s * 6, 2.4f, lens);
+            if (second == 4) DrawLineEx(pos + aim * 19 + side * 6, pos + aim * 60 + side * 6, 1.2f, Fade(lens, 0.6f)); // laser sight
+        }
+        else if (first >= 3) Outfit.Glasses(pos + aim * 10, aim, 4.6f, 3.4f, Paint.Outline, new Color(40, 40, 60, 255));
+
+        if (second >= 2 && first < 4) Outfit.Helmet(pos + aim * 3, aim, 7, new Color(92, 118, 70, 255), new Color(64, 86, 52, 255));
+        if (first == 4) Outfit.Crown(pos + aim * 1.5f, 4.5f, Outfit.Gold, Outfit.Red);
     }
 }

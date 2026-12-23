@@ -9,6 +9,13 @@ static class Icons
         DrawRing(center, radius * 0.5f, radius * 0.7f, 0, 360, 32, Paint.Shade(Gold, -0.3f));
     }
 
+    public static void Drop(Vector2 center, float size)
+    {
+        var blue = new Color(120, 215, 255, 255);
+        Paint.Circle(center, size * 0.75f, blue);
+        DrawTriangle(center + new Vector2(0, -size * 1.5f), center + new Vector2(-size * 0.68f, -size * 0.3f), center + new Vector2(size * 0.68f, -size * 0.3f), blue);
+    }
+
     public static void Heart(Vector2 center, float size)
     {
         var red = new Color(240, 80, 90, 255);
