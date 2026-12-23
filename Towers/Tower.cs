@@ -162,15 +162,15 @@ abstract class Tower(Vector2 pos)
     /// <summary>True while the picture in the panel is drawn.</summary>
     protected bool InPortrait { get; private set; }
 
-    /// <summary>A picture of the animal that looks towards the player, with everything it wears.</summary>
-    public void DrawPortrait(Vector2 pos, float scale)
+    /// <summary>A picture of the animal with everything it wears. It looks towards the player if aim is left out.</summary>
+    public void DrawPortrait(Vector2 pos, float scale, Vector2? aim = null, bool withBase = true)
     {
         InPortrait = true;
         Rlgl.PushMatrix();
         Rlgl.Translatef(pos.X, pos.Y, 0);
         Rlgl.Scalef(scale, scale, 1);
-        DrawBase(Vector2.Zero);
-        DrawWeapon(Vector2.Zero, new Vector2(0, 1));
+        if (withBase) DrawBase(Vector2.Zero);
+        DrawWeapon(Vector2.Zero, aim ?? new Vector2(0, 1));
         Rlgl.PopMatrix();
         InPortrait = false;
     }

@@ -17,10 +17,7 @@ static class Menu
 
     public static void Draw()
     {
-        // The first map is the backdrop, with a dark layer on top
-        Maps.All[0].Draw();
-        Maps.All[0].DrawAbove();
-        DrawRectangle(0, 0, Settings.Width, Settings.Height, Fade(Paint.Outline, 0.72f));
+        TitleScene.Draw();
 
         Text.Draw("Food Fight", 80, 80, 80, new Color(255, 205, 90, 255));
         Text.Draw("Choose a map:", 80, 200, 32, Color.White);

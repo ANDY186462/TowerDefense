@@ -20,14 +20,14 @@ class Eagle : Tower
         Paths =
         [
             new UpgradePath("Claws",
-                new("Sharp Claws", "+4 damage", 400, () => damage += 4),
+                new("Sharp Claws", "+3 damage", 400, () => damage += 3),
                 new("Wide Swoop", "Hits everything close by", 650, () => area = 35),
-                new("Razor Claws", "+14 damage", 1400, () => damage += 14),
-                new("King of the Sky", "Huge swoop, +35 damage", 3200, () => (area, damage) = (65, damage + 35))),
+                new("Razor Claws", "+5 damage", 1400, () => damage += 5),
+                new("King of the Sky", "Huge swoop, +10 damage", 3200, () => (area, damage) = (65, damage + 10))),
             new UpgradePath("Wings",
-                new("Strong Wings", "25% faster flying", 350, () => speed *= 1.25f),
+                new("Strong Wings", "15% faster flying", 350, () => speed *= 1.15f),
                 new("Tight Turns", "Attacks more often", 500, () => Cooldown = 0.25f),
-                new("Gust", "Slows food for 3 seconds", 900, () => slowSeconds = 3),
+                new("Gust", "Slows food for 2 seconds", 900, () => slowSeconds = 2),
                 new("Family", "A second eagle joins", 3000, () => birds.Add(new Bird(Pos)))),
         ];
     }

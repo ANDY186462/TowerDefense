@@ -11,7 +11,7 @@ class WaveManager(Map map)
     public bool IsSpawning => queue.Count > 0;
 
     /// <summary>Money the player gets when every enemy in the wave is gone.</summary>
-    public int Bonus => 100 + Number * 20;
+    public int Bonus => 100 + Number * 35;
 
     public void StartNext()
     {
