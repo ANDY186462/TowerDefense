@@ -1,10 +1,10 @@
-/// <summary>Slow and very tough. Costs five lives if it gets through.</summary>
+/// <summary>Slow and very tough. Costs many lives if it gets through.</summary>
 class Burger(Map map, int wave) : Enemy(map, health: 12 + wave * 4, speed: 40 + wave * 2)
 {
     public override float Radius => 23;
     public override Color JuiceColor => new(226, 154, 74, 255);
     public override int Reward => 40;
-    public override int LivesLost => 5;
+    public override int LivesLost => 10;
 
     protected override void DrawBody()
     {

@@ -4,6 +4,7 @@ class Tomato(Map map, int wave) : Enemy(map, health: 2 + wave, speed: 70 + wave 
     public override float Radius => 15;
     public override Color JuiceColor => new(228, 66, 56, 255);
     public override int Reward => 10;
+    public override int LivesLost => 2;
 
     protected override void DrawBody()
     {

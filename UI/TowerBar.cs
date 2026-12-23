@@ -3,6 +3,9 @@ static class TowerBar
 {
     const int Y = Settings.PanelY;
     const int VisibleCards = 6;
+
+    /// <summary>Used when no tower is selected.</summary>
+    public const int None = -1;
     const float CardWidth = 140, CardHeight = 60, Gap = 8;
 
     static readonly CircleButton left = new(20, Y + 41, 13);
@@ -34,14 +37,18 @@ static class TowerBar
         for (int i = 0; i < Math.Min(Count, 9); i++)
             if (IsKeyPressed(KeyboardKey.One + i))
             {
-                (selected, chose) = (i, true);
+                (selected, chose) = (i == selected ? None : i, true);
                 firstVisible = Math.Clamp(firstVisible, Math.Max(0, i - VisibleCards + 1), Math.Min(i, MaxScroll));
             }
 
         if (IsMouseButtonPressed(MouseButton.Left))
             for (int i = firstVisible; i < LastVisible(); i++)
                 if (CheckCollisionPointRec(mouse, CardArea(i)))
-                    (selected, chose) = (i, true);
+                {
+                    // Clicking the selected card again puts the tower away
+                    (selected, chose) = (i == selected ? None : i, true);
+                    break;
+                }
 
         return selected;
     }

@@ -8,5 +8,5 @@ static class Settings
     public const float TowerRadius = 18;
 
     public const int StartMoney = 300;
-    public const int StartLives = 20;
+    public const int StartLives = 100;
 }

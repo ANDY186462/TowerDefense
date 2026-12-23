@@ -11,7 +11,8 @@ class Game(Map map)
     public int Money { get; private set; } = Settings.StartMoney;
     public int Lives { get; private set; } = Settings.StartLives;
     public int Wave => waves.Number;
-    public int Selected { get; private set; }
+    /// <summary>The tower that is ready to be placed, or None when the mouse is free.</summary>
+    public int Selected { get; private set; } = TowerBar.None;
     /// <summary>The tower whose panel is open, if any.</summary>
     public Tower? Inspected { get; private set; }
     public int LastBonus { get; private set; }
@@ -81,6 +82,13 @@ class Game(Map map)
         if (CanStartWave && (Hud.NextWave.IsClicked || IsKeyPressed(KeyboardKey.Space)))
             waves.StartNext();
 
+        // Right click puts the tower away and closes the panel
+        if (IsMouseButtonPressed(MouseButton.Right))
+        {
+            Selected = TowerBar.None;
+            Inspected = null;
+        }
+
         if (IsMouseButtonPressed(MouseButton.Left)) HandleMapClick(GetMousePosition());
     }
 
@@ -126,12 +134,15 @@ class Game(Map map)
 
     void TryPlaceTower(Vector2 pos)
     {
-        if (!CanPlace(pos)) return;
+        if (Selected == TowerBar.None || !CanPlace(pos)) return;
 
         var tower = TowerShop.Items[Selected].Create(pos);
         tower.Map = map;
         towers.Add(tower);
         Money -= tower.Cost;
+
+        // The mouse is free again, unless Shift is held to place several
+        if (!IsKeyDown(KeyboardKey.LeftShift) && !IsKeyDown(KeyboardKey.RightShift)) Selected = TowerBar.None;
     }
 
     bool CanPlace(Vector2 pos) =>
@@ -166,6 +177,8 @@ class Game(Map map)
             DrawRing(hovered.Pos, Settings.TowerRadius + 2, Settings.TowerRadius + 5, 0, 360, 48, Color.White);
             return;
         }
+
+        if (Selected == TowerBar.None) return;
 
         var preview = TowerShop.Items[Selected].Preview;
         var rangeColor = CanPlace(mouse) ? Color.White : Color.Red;

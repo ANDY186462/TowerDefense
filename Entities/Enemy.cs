@@ -28,8 +28,8 @@ abstract class Enemy(Map map, float health, float speed, float travelled = 0)
     /// <summary>The colour of the splash when it dies.</summary>
     public abstract Color JuiceColor { get; }
     public abstract int Reward { get; }
-    /// <summary>Lives the player loses if this enemy gets through.</summary>
-    public virtual int LivesLost => 1;
+    /// <summary>Lives the player loses if this enemy gets through. Bigger food costs more.</summary>
+    public abstract int LivesLost { get; }
 
     public bool Escaped => Travelled >= map.Length;
     public bool IsDead => health <= 0;
@@ -93,6 +93,16 @@ abstract class Enemy(Map map, float health, float speed, float travelled = 0)
 
     /// <summary>New enemies that appear when this one dies. Most types leave nothing behind.</summary>
     public virtual IEnumerable<Enemy> SpawnOnDeath() => [];
+
+    /// <summary>Places a number of new enemies in a row along the path, around the spot where this one died.</summary>
+    protected IEnumerable<Enemy> InARow(int count, float gap, Func<int, float, Enemy> create)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            float travelled = Travelled + (count - 1) * gap / 2 - i * gap;
+            yield return create(i, Math.Clamp(travelled, 0, map.Length - 1));
+        }
+    }
 
     public void Draw()
     {

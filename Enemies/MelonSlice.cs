@@ -4,6 +4,7 @@ class MelonSlice(Map map, int wave, float travelled) : Enemy(map, health: 1 + wa
     public override float Radius => 11;
     public override Color JuiceColor => new(240, 78, 92, 255);
     public override int Reward => 3;
+    public override int LivesLost => 1;
 
     protected override void DrawBody()
     {

@@ -20,13 +20,20 @@ class WaveManager(Map map)
         int count = 6 + Number * 3;
         for (int i = 1; i <= count; i++)
             queue.Enqueue(CreateEnemy(i));
+
+        // Easter eggs come last: one in wave 12, then more and more every fourth wave
+        if (Number >= 12 && Number % 4 == 0)
+            for (int i = 0; i < Number / 4 - 2; i++)
+                queue.Enqueue(new EasterEgg(map, Number));
     }
 
     // Tougher types appear in later waves. i % 8 == 0 means "every eighth enemy".
     Enemy CreateEnemy(int i)
     {
+        if (Number >= 8 && i % 9 == 0) return new Pizza(map, Number);
         if (Number >= 6 && i % 8 == 0) return new Burger(map, Number);
         if (Number >= 4 && i % 5 == 0) return new Watermelon(map, Number);
+        if (Number >= 3 && i % 4 == 0) return new Corn(map, Number);
         if (Number >= 2 && i % 3 == 0) return new Chili(map, Number);
         return new Tomato(map, Number);
     }

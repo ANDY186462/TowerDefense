@@ -4,6 +4,7 @@ class Chili(Map map, int wave) : Enemy(map, health: 1 + wave * 0.5f, speed: 125 
     public override float Radius => 11;
     public override Color JuiceColor => new(240, 88, 36, 255);
     public override int Reward => 12;
+    public override int LivesLost => 2;
 
     protected override void DrawBody()
     {

@@ -9,21 +9,44 @@ static class Maps
             new(725, 195), new(690, 310), new(590, 400), new(620, 475), new(745, 475), new(850, 405),
             new(860, 290), new(815, 190), new(880, 115), new(990, 110)))
         {
-            IsJungle = true,
+            Theme = Theme.Jungle,
             PathColor = new Color(188, 150, 104, 255),
             Water = [new(480, 270, 58), new(545, 245, 66), new(600, 275, 40), new(520, 300, 48)],
             Trees =
             [
-                new(300, 95, 27), new(60, 215, 26), new(170, 385, 24), new(270, 340, 23), new(415, 370, 25),
-                new(500, 450, 27), new(770, 105, 24), new(770, 360, 26), new(925, 215, 26), new(935, 430, 28),
-                new(40, 485, 25), new(330, 495, 20), new(145, 190, 20), new(625, 185, 20),
+                new(300, 95, 27), new(60, 215, 26), new(170, 385, 24, TreeKind.Palm), new(270, 340, 23), new(415, 370, 25),
+                new(500, 450, 27, TreeKind.Palm), new(770, 105, 24), new(770, 360, 26), new(925, 215, 26, TreeKind.Palm), new(935, 430, 28),
+                new(40, 485, 25), new(330, 495, 20, TreeKind.Palm), new(145, 190, 20), new(625, 185, 20),
             ],
         },
-        new("Desert", new Color(176, 141, 87, 255),
-            [new(-30, 420), new(180, 420), new(180, 100), new(420, 100), new(420, 420), new(660, 420), new(660, 100), new(990, 100)]),
+        new("Desert", new Color(228, 190, 122, 255), Curve(
+            new(-30, 95), new(140, 95), new(320, 88), new(490, 102), new(620, 112), new(668, 195),
+            new(590, 268), new(450, 275), new(290, 212), new(140, 222), new(72, 315), new(140, 415),
+            new(300, 400), new(450, 425), new(610, 440), new(715, 415), new(765, 315), new(845, 268),
+            new(885, 345), new(910, 425), new(990, 455)))
+        {
+            Theme = Theme.Desert,
+            PathColor = new Color(186, 136, 86, 255),
+            ShoreColor = new Color(122, 160, 78, 255), // it is green along the Nile
+            Water = River(44, new(455, -40), new(480, 60), new(515, 170), new(548, 270), new(525, 380), new(470, 470), new(450, 560)),
+            Pyramids = [new(912, 160, 120, 84), new(790, 172, 190, 150)],
+            Trees =
+            [
+                new(405, 165, 22, TreeKind.Palm), new(425, 345, 22, TreeKind.Palm), new(608, 345, 23, TreeKind.Palm),
+                new(385, 480, 21, TreeKind.Palm), new(555, 40, 20, TreeKind.Palm),
+                new(215, 155, 20, TreeKind.Cactus), new(215, 315, 23, TreeKind.Cactus), new(690, 290, 19, TreeKind.Cactus),
+                new(812, 370, 20, TreeKind.Cactus), new(45, 175, 20, TreeKind.Cactus), new(640, 495, 19, TreeKind.Cactus),
+                new(310, 305, 24, TreeKind.Rock), new(50, 480, 26, TreeKind.Rock), new(790, 485, 25, TreeKind.Rock),
+                new(925, 235, 20, TreeKind.Rock),
+            ],
+        },
         new("Ice", new Color(110, 150, 175, 255),
             [new(-30, 80), new(860, 200), new(100, 330), new(990, 460)]),
     ];
+
+    /// <summary>A river is a row of round ponds that follow a curve.</summary>
+    static Pond[] River(float radius, params Vector2[] points) =>
+        Curve(points).Select(p => new Pond(p.X, p.Y, radius)).ToArray();
 
     /// <summary>Makes a soft curve that goes through all the points (a Catmull-Rom spline).</summary>
     static Vector2[] Curve(params Vector2[] points)

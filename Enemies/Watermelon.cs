@@ -6,13 +6,10 @@ class Watermelon(Map map, int wave) : Enemy(map, health: 4 + wave * 1.2f, speed:
     public override float Radius => 21;
     public override Color JuiceColor => new(240, 78, 92, 255);
     public override int Reward => 10;
+    public override int LivesLost => 5;
 
-    public override IEnumerable<Enemy> SpawnOnDeath()
-    {
-        // Spread the slices out along the path, never before the start of it
-        for (int i = 0; i < Slices; i++)
-            yield return new MelonSlice(Map, wave, Math.Max(0, Travelled + 24 - i * 24));
-    }
+    public override IEnumerable<Enemy> SpawnOnDeath() =>
+        InARow(Slices, gap: 24, (_, travelled) => new MelonSlice(Map, wave, travelled));
 
     protected override void DrawBody()
     {
