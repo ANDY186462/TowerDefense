@@ -6,6 +6,7 @@ static class Display
         SetConfigFlags(ConfigFlags.ResizableWindow | ConfigFlags.Msaa4xHint); // MSAA gives smooth edges
         InitWindow(Settings.Width, Settings.Height, title);
         SetTargetFPS(60);
+        SetExitKey(KeyboardKey.Null); // Esc opens the pause menu instead of closing the game
         FitWindowToMonitor();
         Text.Load();
         Audio.Load();

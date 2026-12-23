@@ -17,7 +17,10 @@ class Game(Map map)
     public Tower? Inspected { get; private set; }
     public int LastBonus { get; private set; }
     public bool ShowBonus => bonusTimer > 0;
-    public bool IsPaused { get; private set; }
+    PauseMenu? pauseMenu;
+    public bool IsPaused => pauseMenu != null;
+    /// <summary>True when the player has confirmed that they want to leave.</summary>
+    public bool WantsLobby { get; private set; }
     public int Speed { get; private set; } = 1;
     public bool IsOver => Lives <= 0;
     public bool CanStartWave => !waves.IsSpawning && enemies.Count == 0;
@@ -26,12 +29,27 @@ class Game(Map map)
     {
         if (IsOver) return;
 
+        if (pauseMenu != null)
+        {
+            HandlePauseMenu(pauseMenu.Update());
+            return;
+        }
+
         HandleInput();
         if (IsPaused) return;
 
         // Double speed runs the simulation twice per frame
         for (int i = 0; i < Speed && !IsOver; i++)
             Step(dt);
+    }
+
+    void HandlePauseMenu(PauseChoice choice)
+    {
+        if (choice == PauseChoice.None) return;
+
+        Audio.Play(Sfx.Click);
+        WantsLobby = choice == PauseChoice.ReturnToLobby;
+        pauseMenu = null;
     }
 
     void Step(float dt)
@@ -78,8 +96,14 @@ class Game(Map map)
 
     void HandleInput()
     {
-        if (Hud.Pause.IsClicked || Hud.Speed.IsClicked) Audio.Play(Sfx.Click);
-        if (Hud.Pause.IsClicked || IsKeyPressed(KeyboardKey.P)) IsPaused = !IsPaused;
+        if (Hud.Pause.IsClicked || IsKeyPressed(KeyboardKey.P) || IsKeyPressed(KeyboardKey.Escape))
+        {
+            pauseMenu = new PauseMenu();
+            Audio.Play(Sfx.Click);
+            return;
+        }
+
+        if (Hud.Speed.IsClicked) Audio.Play(Sfx.Click);
         if (Hud.Speed.IsClicked || IsKeyPressed(KeyboardKey.F)) Speed = Speed == 1 ? 2 : 1;
 
         int chosen = TowerBar.Update(Selected, out bool clickedCard);
@@ -180,8 +204,9 @@ class Game(Map map)
         map.DrawAbove();
         foreach (var tower in towers) tower.DrawAbove();
 
-        if (!IsOver) DrawPlacementPreview();
+        if (!IsOver && !IsPaused) DrawPlacementPreview();
         Hud.Draw(this);
+        pauseMenu?.Draw();
     }
 
     void DrawPlacementPreview()

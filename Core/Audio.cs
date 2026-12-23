@@ -9,9 +9,11 @@ enum Sfx
 /// <summary>Plays music and sound effects. Replace a file in Assets/Sounds to change a sound.</summary>
 static class Audio
 {
-    const float MusicVolume = 0.35f;
-    const float AttackVolume = 0.3f; // attacks are played often, so they are quieter
-    const float EffectVolume = 0.65f;
+    // The volume when the sliders in the pause menu are at 100%
+    const float MusicVolume = 0.5f;
+    const float AttackVolume = 0.43f; // attacks are played often, so they are quieter
+    const float EffectVolume = 0.93f;
+
     const int Voices = 4;            // how many copies of one sound can overlap
     const double MinimumGap = 0.06;  // seconds between two of the same sound
 
@@ -32,8 +34,21 @@ static class Audio
     static Music music;
     static bool isReady;
 
-    public static bool IsMuted { get; private set; }
-    public static bool MusicIsOn { get; private set; } = true;
+    static float musicLevel = 0.7f, effectLevel = 0.7f;
+    static bool isMuted, musicIsOn = true;
+
+    /// <summary>From 0 to 1. Changing a level also turns the sound back on if it was muted.</summary>
+    public static float MusicLevel
+    {
+        get => isMuted || !musicIsOn ? 0 : musicLevel;
+        set => (musicLevel, isMuted, musicIsOn) = (value, false, true);
+    }
+
+    public static float EffectLevel
+    {
+        get => isMuted ? 0 : effectLevel;
+        set => (effectLevel, isMuted) = (value, false);
+    }
 
     public static void Load()
     {
@@ -47,7 +62,6 @@ static class Audio
         }
 
         music = LoadMusicStream(Assets.Find("Sounds/music.ogg"));
-        SetMusicVolume(music, MusicVolume);
         PlayMusicStream(music);
         isReady = true;
     }
@@ -55,23 +69,17 @@ static class Audio
     /// <summary>Must be called every frame to keep the music playing.</summary>
     public static void Update()
     {
-        if (IsKeyPressed(KeyboardKey.M)) ToggleMute();
-        if (IsKeyPressed(KeyboardKey.N)) MusicIsOn = !MusicIsOn;
+        if (IsKeyPressed(KeyboardKey.M)) isMuted = !isMuted;
+        if (IsKeyPressed(KeyboardKey.N)) musicIsOn = !musicIsOn;
         if (!isReady) return;
 
-        SetMusicVolume(music, MusicIsOn ? MusicVolume : 0);
+        SetMusicVolume(music, MusicVolume * MusicLevel);
         UpdateMusicStream(music);
-    }
-
-    public static void ToggleMute()
-    {
-        IsMuted = !IsMuted;
-        SetMasterVolume(IsMuted ? 0 : 1);
     }
 
     public static void Play(Sfx sfx)
     {
-        if (!isReady || IsMuted) return;
+        if (!isReady || EffectLevel <= 0) return;
 
         // Many animals can attack at once. Skip sounds that come too close together
         double now = GetTime();
@@ -84,7 +92,7 @@ static class Audio
         // Attacks and pops get a slightly different pitch each time, so they do not sound like a machine
         var sound = sounds[sfx][voice];
         SetSoundPitch(sound, sfx <= Sfx.BigPop ? 0.9f + random.NextSingle() * 0.2f : 1);
-        SetSoundVolume(sound, sfx <= Sfx.Claw ? AttackVolume : EffectVolume);
+        SetSoundVolume(sound, EffectLevel * (sfx <= Sfx.Claw ? AttackVolume : EffectVolume));
         PlaySound(sound);
     }
 
