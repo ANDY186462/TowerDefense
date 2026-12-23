@@ -1,59 +1,139 @@
-using System.Numerics;
-using Raylib_cs;
-
-class Enemy(Vector2 pos, int health, float speed)
+/// <summary>Shared behaviour for all enemies. Each type fills in its own stats and look.</summary>
+abstract class Enemy(Map map, float health, float speed, float travelled = 0)
 {
-    int health = health;
-    readonly int maxHealth = health;
-    int nextPoint = 1;
+    float health = health;
+    readonly float maxHealth = health;
     float slowTimer;
+    float slowFactor = 1;
+    float poisonTimer, poisonDamage;
+    Action? onPoisonKill;
+    bool isBrittle;
+    float freezeTimer = -100; // below zero it counts how long ago the ice melted
 
-    public Vector2 Pos { get; private set; } = pos;
-    public float Travelled { get; private set; }
-    public int Reward => 10;
-    public bool Escaped { get; private set; }
+    const float FreezeImmunity = 3; // seconds after thawing before it can be frozen again
+
+    protected Map Map => map;
+    public float Health => health;
+    public bool IsSlowed => slowTimer > 0;
+    public bool IsFrozen => freezeTimer > 0;
+    public bool CanBeFrozen => freezeTimer < -FreezeImmunity;
+
+    /// <summary>How far along the path the enemy has come, in pixels.</summary>
+    public float Travelled { get; private set; } = travelled;
+    public Vector2 Pos { get; private set; } = map.PointAt(travelled).Pos;
+    protected Vector2 Direction { get; private set; } = map.PointAt(travelled).Direction;
+
+    public abstract float Radius { get; }
+    /// <summary>The colour of the splash when it dies.</summary>
+    public abstract Color JuiceColor { get; }
+    public abstract int Reward { get; }
+    /// <summary>Lives the player loses if this enemy gets through.</summary>
+    public virtual int LivesLost => 1;
+
+    public bool Escaped => Travelled >= map.Length;
     public bool IsDead => health <= 0;
     public bool IsActive => !IsDead && !Escaped;
 
-    public void Update(float dt, Map map)
+    public void Update(float dt)
     {
         slowTimer -= dt;
-        float step = speed * dt * (slowTimer > 0 ? 0.5f : 1f);
-        Travelled += step;
+        freezeTimer -= dt;
+        UpdatePoison(dt);
+        if (IsFrozen) return;
 
-        while (step > 0 && nextPoint < map.Path.Length)
-        {
-            var toTarget = map.Path[nextPoint] - Pos;
-            float distance = toTarget.Length();
-
-            if (distance <= step)
-            {
-                Pos = map.Path[nextPoint++];
-                step -= distance;
-            }
-            else
-            {
-                Pos += toTarget / distance * step;
-                step = 0;
-            }
-        }
-
-        if (nextPoint >= map.Path.Length) Escaped = true;
+        Travelled += speed * dt * (IsSlowed ? slowFactor : 1f);
+        (Pos, Direction) = map.PointAt(Travelled);
     }
 
-    public void TakeDamage(int damage) => health -= damage;
+    public void TakeDamage(float damage) => health -= damage * (IsFrozen && isBrittle ? 1.5f : 1f);
 
-    /// <summary>Halves the speed for a number of seconds.</summary>
-    public void Slow(float seconds) => slowTimer = Math.Max(slowTimer, seconds);
+    void UpdatePoison(float dt)
+    {
+        poisonTimer -= dt;
+        if (poisonTimer <= 0 || IsDead) return;
+
+        TakeDamage(poisonDamage * dt);
+        if (IsDead) onPoisonKill?.Invoke();
+    }
+
+    /// <summary>Makes the enemy slower for a while. A factor of 0.5 means half speed. The strongest effect wins.</summary>
+    public void Slow(float seconds, float factor = 0.5f)
+    {
+        slowFactor = IsSlowed ? Math.Min(slowFactor, factor) : factor;
+        slowTimer = Math.Max(slowTimer, seconds);
+    }
+
+    /// <summary>Hurts the enemy a little all the time. onKill is called if the poison kills it.</summary>
+    public void Poison(float damagePerSecond, float seconds, Action onKill)
+    {
+        if (poisonTimer > 0 && poisonDamage > damagePerSecond) return;
+        poisonDamage = damagePerSecond;
+        poisonTimer = seconds;
+        onPoisonKill = onKill;
+    }
+
+    /// <summary>Stops the enemy completely for a number of seconds.</summary>
+    public void Freeze(float seconds, bool brittle = false)
+    {
+        if (!CanBeFrozen) return;
+        freezeTimer = seconds;
+        isBrittle = brittle; // brittle food takes 50% more damage while it is frozen
+    }
+
+    /// <summary>New enemies that appear when this one dies. Most types leave nothing behind.</summary>
+    public virtual IEnumerable<Enemy> SpawnOnDeath() => [];
 
     public void Draw()
     {
-        DrawCircleV(Pos, 14, slowTimer > 0 ? Color.Blue : Color.Purple);
-        DrawCircleV(Pos + new Vector2(-5, -3), 3, Color.White);
-        DrawCircleV(Pos + new Vector2(5, -3), 3, Color.White);
+        float size = Radius / 15; // everything on the body scales with the radius
 
-        int x = (int)Pos.X - 15, y = (int)Pos.Y - 24;
-        DrawRectangle(x, y, 30, 5, Color.Maroon);
-        DrawRectangle(x, y, 30 * Math.Max(0, health) / maxHealth, 5, Color.Lime);
+        Paint.Shadow(Pos, Radius);
+
+        // Two feet that are lifted in turn
+        float step = MathF.Sin(Travelled * 0.25f / size) * 2.5f * size;
+        Paint.Circle(Pos + new Vector2(-7 * size, Radius + step), 4.5f * size, Paint.Outline);
+        Paint.Circle(Pos + new Vector2(7 * size, Radius - step), 4.5f * size, Paint.Outline);
+
+        DrawBody();
+
+        // The eyes look where the enemy is going
+        foreach (float x in (float[])[-5.5f, 5.5f])
+        {
+            var eye = Pos + new Vector2(x, -2) * size + Direction * 2 * size;
+            Paint.Circle(eye, 4.5f * size, Color.White);
+            Paint.Circle(eye + Direction * 1.8f * size, 2.3f * size, Paint.Outline);
+        }
+
+        if (IsSlowed) DrawSlime();
+        if (IsFrozen) DrawIce();
+        if (health < maxHealth) DrawHealthBar();
+    }
+
+    /// <summary>Draws the food itself. Feet, eyes and health bar are added automatically.</summary>
+    protected abstract void DrawBody();
+
+    void DrawSlime()
+    {
+        var slime = new Color(170, 225, 80, 255);
+        Paint.RoundedBox(new Rectangle(Pos.X - Radius, Pos.Y + Radius * 0.55f, Radius * 2, 6), 3, Fade(slime, 0.85f));
+        for (int i = -1; i <= 1; i++)
+            Paint.Circle(Pos + new Vector2(i * Radius * 0.6f, Radius * 0.55f + 6), 3 + (i == 0 ? 1 : 0), Fade(slime, 0.85f));
+    }
+
+    void DrawIce()
+    {
+        float r = Radius + 5;
+        var ice = new Color(150, 215, 255, 255);
+        Paint.RoundedBox(new Rectangle(Pos.X - r, Pos.Y - r, r * 2, r * 2), 6, Fade(ice, 0.55f));
+        DrawLineEx(Pos + new Vector2(-r + 5, -r + 14), Pos + new Vector2(-r + 14, -r + 5), 3, Fade(Color.White, 0.9f));
+        DrawLineEx(Pos + new Vector2(r - 11, r - 5), Pos + new Vector2(r - 5, r - 11), 2, Fade(Color.White, 0.7f));
+    }
+
+    void DrawHealthBar()
+    {
+        float fraction = Math.Max(0, health / maxHealth), width = Radius * 2 + 4, y = Pos.Y - Radius - 13;
+        var barColor = fraction > 0.5f ? new Color(110, 220, 90, 255) : new Color(245, 170, 60, 255);
+        Paint.RoundedBox(new Rectangle(Pos.X - width / 2, y, width, 8), 4, Paint.Outline);
+        Paint.RoundedBox(new Rectangle(Pos.X - width / 2 + 2, y + 2, (width - 4) * fraction, 4), 2, barColor);
     }
 }

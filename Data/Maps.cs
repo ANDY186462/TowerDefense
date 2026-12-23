@@ -1,5 +1,3 @@
-using Raylib_cs;
-
 /// <summary>All maps in the game. Add new maps to this list.</summary>
 static class Maps
 {

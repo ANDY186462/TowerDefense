@@ -1,43 +1,65 @@
+/// <summary>Everything that is shown on top of the map: status, round buttons and messages.</summary>
 static class Hud
 {
-    const int Y = Settings.PanelY;
+    static readonly Color blue = new(72, 112, 190, 255);
+    static readonly Color green = new(86, 176, 84, 255);
+    static readonly Color orange = new(222, 150, 45, 255);
 
-    public static readonly Button[] TowerButtons = TowerShop.Items
-        .Select((_, i) => new Button(20 + i * 172, Y + 42, 164, 30))
-        .ToArray();
+    static readonly Rectangle statusArea = new(8, 8, 296, 32);
+    static readonly Rectangle buttonArea = new(840, 4, 120, 42);
 
-    public static readonly Button NextWave = new(730, Y + 8, 210, 28);
-    public static readonly Button Pause = new(730, Y + 42, 120, 30);
-    public static readonly Button Speed = new(858, Y + 42, 82, 30);
+    public static readonly CircleButton NextWave = new(862, 25, 15);
+    public static readonly CircleButton Speed = new(898, 25, 15);
+    public static readonly CircleButton Pause = new(934, 25, 15);
     public static readonly Button BackToMenu = new(380, 290, 200, 44);
+
+    /// <summary>True if something with this position and size would be hidden behind the HUD.</summary>
+    public static bool Covers(Vector2 pos, float radius) =>
+        CheckCollisionCircleRec(pos, radius, statusArea) || CheckCollisionCircleRec(pos, radius, buttonArea);
 
     public static void Draw(Game game)
     {
-        DrawRectangle(0, Y, Settings.Width, Settings.Height - Y, new Color(28, 32, 40, 255));
-        DrawText($"Money: {game.Money}   Lives: {game.Lives}   Wave: {game.Wave}", 20, Y + 10, 24, Color.White);
+        TowerBar.Draw(game.Selected, game.Money);
+        DrawStatus(game);
+        DrawButtons(game);
 
-        for (int i = 0; i < TowerButtons.Length; i++)
-        {
-            var tower = TowerShop.Items[i].Preview;
-            TowerButtons[i].Draw($"{i + 1}: {tower.Name} ({tower.Cost})",
-                selected: i == game.Selected, enabled: game.Money >= tower.Cost);
-        }
-
-        NextWave.Draw("Next wave (Space)", enabled: game.CanStartWave);
-        Pause.Draw(game.IsPaused ? "Resume (P)" : "Pause (P)", selected: game.IsPaused);
-        Speed.Draw($"{game.Speed}x (F)", selected: game.Speed > 1);
-
-        if (game.IsPaused) DrawCentered("PAUSED", 230, 50);
+        if (game.Inspected != null) TowerPanel.Draw(game.Inspected, game.Money);
+        if (game.ShowBonus && !game.IsPaused)
+            Text.DrawCentered($"Wave {game.Wave} cleared!  +{game.LastBonus}", Settings.Width / 2f, 60, 32, Icons.Gold);
+        if (game.IsPaused) Text.DrawCentered("PAUSED", Settings.Width / 2f, 230, 50, Color.White);
         if (game.IsOver) DrawGameOver(game.Wave);
+    }
+
+    static void DrawStatus(Game game)
+    {
+        Paint.RoundedBox(statusArea, 16, Fade(Paint.Outline, 0.8f));
+
+        Icons.Coin(new Vector2(26, 24), 8);
+        Text.Draw($"{game.Money}", 40, 14, 20, Icons.Gold);
+
+        Icons.Heart(new Vector2(122, 24), 8);
+        Text.Draw($"{game.Lives}", 137, 14, 20, Color.White);
+
+        Text.Draw($"Wave {game.Wave}", 204, 14, 20, Color.White);
+    }
+
+    static void DrawButtons(Game game)
+    {
+        NextWave.Draw(green, enabled: game.CanStartWave);
+        Icons.Triangle(NextWave.Center + new Vector2(-1, 0), 7, game.CanStartWave ? Color.White : Color.Gray);
+
+        Speed.Draw(game.Speed > 1 ? orange : blue);
+        Text.DrawCentered($"{game.Speed}x", Speed.Center.X, Speed.Center.Y - 8, 16, Color.White);
+
+        Pause.Draw(game.IsPaused ? orange : blue);
+        if (game.IsPaused) Icons.Triangle(Pause.Center + new Vector2(-1, 0), 7, Color.White);
+        else Icons.Pause(Pause.Center, 6, Color.White);
     }
 
     static void DrawGameOver(int wave)
     {
         DrawRectangle(0, 0, Settings.Width, Settings.Height, Fade(Color.Black, 0.7f));
-        DrawCentered($"You lost on wave {wave}", 210, 44);
+        Text.DrawCentered($"You lost on wave {wave}", Settings.Width / 2f, 210, 44, Color.White);
         BackToMenu.Draw("Menu (Enter)");
     }
-
-    static void DrawCentered(string text, int y, int fontSize) =>
-        DrawText(text, (Settings.Width - MeasureText(text, fontSize)) / 2, y, fontSize, Color.White);
 }

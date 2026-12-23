@@ -1,19 +1,13 @@
-using System.Numerics;
-using Raylib_cs;
-
-/// <summary>Draws the game at a fixed size and scales it to fit the window or screen.</summary>
+/// <summary>Opens the window and scales the game to fit it. All drawing happens at full resolution.</summary>
 static class Display
 {
-    static RenderTexture2D canvas;
-
     public static void Open(string title)
     {
-        SetConfigFlags(ConfigFlags.ResizableWindow);
+        SetConfigFlags(ConfigFlags.ResizableWindow | ConfigFlags.Msaa4xHint); // MSAA gives smooth edges
         InitWindow(Settings.Width, Settings.Height, title);
         SetTargetFPS(60);
-
-        canvas = LoadRenderTexture(Settings.Width, Settings.Height);
-        SetTextureFilter(canvas.Texture, TextureFilter.Bilinear);
+        FitWindowToMonitor();
+        Text.Load();
     }
 
     public static void Update()
@@ -22,39 +16,55 @@ static class Display
             ToggleBorderlessWindowed();
 
         // Translate mouse position from screen pixels to game coordinates
-        var area = GetTargetArea();
-        float scale = area.Width / Settings.Width;
+        var (area, scale) = GetTargetArea();
         SetMouseOffset(-(int)area.X, -(int)area.Y);
         SetMouseScale(1 / scale, 1 / scale);
     }
 
     public static void Draw(Action drawGame)
     {
-        BeginTextureMode(canvas);
-        drawGame();
-        EndTextureMode();
+        var (area, scale) = GetTargetArea();
+        var camera = new Camera2D { Offset = new Vector2((int)area.X, (int)area.Y), Zoom = scale };
 
         BeginDrawing();
         ClearBackground(Color.Black);
-        // Negative height because render textures are stored upside down
-        var source = new Rectangle(0, 0, Settings.Width, -Settings.Height);
-        DrawTexturePro(canvas.Texture, source, GetTargetArea(), Vector2.Zero, 0, Color.White);
+
+        // The camera scales the game, and scissor mode hides everything outside it
+        BeginScissorMode((int)area.X, (int)area.Y, (int)area.Width, (int)area.Height);
+        BeginMode2D(camera);
+        drawGame();
+        EndMode2D();
+        EndScissorMode();
+
         EndDrawing();
     }
 
     public static void Close()
     {
-        UnloadRenderTexture(canvas);
+        Text.Unload();
         CloseWindow();
     }
 
-    // The largest centred area that keeps the game's proportions
-    static Rectangle GetTargetArea()
+    // Start with a window that fills about three quarters of the monitor
+    static void FitWindowToMonitor()
     {
-        float screenWidth = Math.Max(1, GetScreenWidth());
-        float screenHeight = Math.Max(1, GetScreenHeight());
+        int monitor = GetCurrentMonitor();
+        int monitorWidth = GetMonitorWidth(monitor), monitorHeight = GetMonitorHeight(monitor);
+        if (monitorWidth <= 0 || monitorHeight <= 0) return;
+
+        float scale = 0.75f * Math.Min((float)monitorWidth / Settings.Width, (float)monitorHeight / Settings.Height);
+        int width = (int)(Settings.Width * scale), height = (int)(Settings.Height * scale);
+        var corner = GetMonitorPosition(monitor);
+        SetWindowSize(width, height);
+        SetWindowPosition((int)corner.X + (monitorWidth - width) / 2, (int)corner.Y + (monitorHeight - height) / 2);
+    }
+
+    // The largest centred area that keeps the game's proportions
+    static (Rectangle Area, float Scale) GetTargetArea()
+    {
+        float screenWidth = Math.Max(1, GetScreenWidth()), screenHeight = Math.Max(1, GetScreenHeight());
         float scale = Math.Min(screenWidth / Settings.Width, screenHeight / Settings.Height);
         float width = Settings.Width * scale, height = Settings.Height * scale;
-        return new Rectangle((screenWidth - width) / 2, (screenHeight - height) / 2, width, height);
+        return (new Rectangle((screenWidth - width) / 2, (screenHeight - height) / 2, width, height), scale);
     }
 }

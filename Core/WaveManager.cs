@@ -1,30 +1,44 @@
-/// <summary>Decides when enemies appear and how strong they are.</summary>
-class WaveManager
+/// <summary>Decides when enemies appear and which types they are.</summary>
+class WaveManager(Map map)
 {
     const float SpawnInterval = 0.7f;
 
-    int remaining;
+    readonly Queue<Enemy> queue = new();
     float timer;
 
     public int Number { get; private set; }
-    public bool IsSpawning => remaining > 0;
+    public bool IsSpawning => queue.Count > 0;
+
+    /// <summary>Money the player gets when every enemy in the wave is gone.</summary>
+    public int Bonus => 100 + Number * 20;
 
     public void StartNext()
     {
         Number++;
-        remaining = 6 + Number * 3;
         timer = 0;
+
+        int count = 6 + Number * 3;
+        for (int i = 1; i <= count; i++)
+            queue.Enqueue(CreateEnemy(i));
     }
 
-    public void Update(float dt, List<Enemy> enemies, Map map)
+    // Tougher types appear in later waves. i % 8 == 0 means "every eighth enemy".
+    Enemy CreateEnemy(int i)
+    {
+        if (Number >= 6 && i % 8 == 0) return new Burger(map, Number);
+        if (Number >= 4 && i % 5 == 0) return new Watermelon(map, Number);
+        if (Number >= 2 && i % 3 == 0) return new Chili(map, Number);
+        return new Tomato(map, Number);
+    }
+
+    public void Update(float dt, List<Enemy> enemies)
     {
         if (!IsSpawning) return;
 
         timer -= dt;
         if (timer > 0) return;
 
-        enemies.Add(new Enemy(map.Path[0], health: 2 + Number, speed: 70 + Number * 4));
-        remaining--;
+        enemies.Add(queue.Dequeue());
         timer = SpawnInterval;
     }
 }

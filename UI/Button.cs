@@ -10,14 +10,15 @@ class Button(float x, float y, float width, float height)
 
     public void Draw(string text, bool selected = false, bool enabled = true)
     {
-        var background = new Color(52, 58, 72, 255);
-        if (enabled && IsHovered) background = new Color(76, 86, 108, 255);
-        DrawRectangleRec(area, background);
+        var color = selected ? new Color(222, 150, 45, 255) : new Color(72, 112, 190, 255);
+        if (!enabled) color = Paint.Shade(color, -0.55f);
+        else if (IsHovered) color = Paint.Shade(color, 0.15f);
 
-        if (selected) DrawRectangleLinesEx(area, 2, Color.Yellow);
+        // A darker box underneath makes the button look raised
+        Paint.RoundedBox(new Rectangle(area.X, area.Y + 3, area.Width, area.Height), 8, Paint.Shade(color, -0.45f));
+        Paint.RoundedBox(area, 8, color);
 
-        int textX = (int)(area.X + (area.Width - MeasureText(text, FontSize)) / 2);
-        int textY = (int)(area.Y + (area.Height - FontSize) / 2);
-        DrawText(text, textX, textY, FontSize, enabled ? Color.White : Color.Gray);
+        Text.DrawCentered(text, area.X + area.Width / 2, area.Y + (area.Height - FontSize) / 2, FontSize,
+            enabled ? Color.White : Color.Gray);
     }
 }

@@ -1,4 +1,4 @@
-Display.Open("Tower Defense");
+Display.Open("Food Fight");
 
 Game? game = null; // null means we are in the menu
 

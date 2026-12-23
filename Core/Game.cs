@@ -3,13 +3,19 @@ class Game(Map map)
 {
     readonly List<Enemy> enemies = [];
     readonly List<Tower> towers = [];
-    readonly List<Shot> shots = [];
-    readonly WaveManager waves = new();
+    readonly List<Projectile> shots = [];
+    readonly List<Effect> effects = [];
+    float bonusTimer;
+    readonly WaveManager waves = new(map);
 
     public int Money { get; private set; } = Settings.StartMoney;
     public int Lives { get; private set; } = Settings.StartLives;
     public int Wave => waves.Number;
     public int Selected { get; private set; }
+    /// <summary>The tower whose panel is open, if any.</summary>
+    public Tower? Inspected { get; private set; }
+    public int LastBonus { get; private set; }
+    public bool ShowBonus => bonusTimer > 0;
     public bool IsPaused { get; private set; }
     public int Speed { get; private set; } = 1;
     public bool IsOver => Lives <= 0;
@@ -29,19 +35,38 @@ class Game(Map map)
 
     void Step(float dt)
     {
-        waves.Update(dt, enemies, map);
-        foreach (var enemy in enemies) enemy.Update(dt, map);
-        foreach (var tower in towers) tower.Update(dt, enemies, shots);
-        foreach (var shot in shots) shot.Update(dt);
+        bool waveWasActive = !CanStartWave;
+        bonusTimer -= dt;
 
+        waves.Update(dt, enemies);
+        foreach (var enemy in enemies) enemy.Update(dt);
+        foreach (var tower in towers) tower.Update(dt, enemies, shots);
+        foreach (var shot in shots) shot.Update(dt, enemies);
+        foreach (var effect in effects) effect.Update(dt);
+
+        var spawned = new List<Enemy>();
         foreach (var enemy in enemies)
         {
-            if (enemy.Escaped) Lives--;
-            else if (enemy.IsDead) Money += enemy.Reward;
+            if (enemy.IsDead)
+            {
+                spawned.AddRange(enemy.SpawnOnDeath());
+                Money += enemy.Reward;
+                effects.Add(new Effect(enemy.Pos, enemy.JuiceColor));
+            }
+            else if (enemy.Escaped) Lives = Math.Max(0, Lives - enemy.LivesLost);
         }
 
         enemies.RemoveAll(e => !e.IsActive);
+        enemies.AddRange(spawned);
         shots.RemoveAll(s => s.IsDone);
+        effects.RemoveAll(e => e.IsDone);
+
+        if (waveWasActive && CanStartWave && !IsOver)
+        {
+            Money += waves.Bonus;
+            LastBonus = waves.Bonus;
+            bonusTimer = 2.5f;
+        }
     }
 
     void HandleInput()
@@ -49,16 +74,55 @@ class Game(Map map)
         if (Hud.Pause.IsClicked || IsKeyPressed(KeyboardKey.P)) IsPaused = !IsPaused;
         if (Hud.Speed.IsClicked || IsKeyPressed(KeyboardKey.F)) Speed = Speed == 1 ? 2 : 1;
 
-        for (int i = 0; i < TowerShop.Items.Length; i++)
-            if (Hud.TowerButtons[i].IsClicked || IsKeyPressed(KeyboardKey.One + i))
-                Selected = i;
+        int chosen = TowerBar.Update(Selected, out bool clickedCard);
+        if (clickedCard) Inspected = null;
+        Selected = chosen;
 
         if (CanStartWave && (Hud.NextWave.IsClicked || IsKeyPressed(KeyboardKey.Space)))
             waves.StartNext();
 
-        if (IsMouseButtonPressed(MouseButton.Left))
-            TryPlaceTower(GetMousePosition());
+        if (IsMouseButtonPressed(MouseButton.Left)) HandleMapClick(GetMousePosition());
     }
+
+    void HandleMapClick(Vector2 mouse)
+    {
+        if (Inspected != null && TowerPanel.Contains(Inspected, mouse))
+        {
+            HandlePanelClick(Inspected);
+            return;
+        }
+        if (mouse.Y >= Settings.PanelY || Hud.Covers(mouse, 0)) return;
+
+        var clicked = TowerAt(mouse);
+        bool wasOpen = Inspected != null;
+        Inspected = clicked;
+
+        // The first click outside an open panel only closes it
+        if (clicked == null && !wasOpen) TryPlaceTower(mouse);
+    }
+
+    void HandlePanelClick(Tower tower)
+    {
+        if (TowerPanel.CloseClicked(tower)) Inspected = null;
+
+        foreach (var path in tower.Paths)
+            if (TowerPanel.UpgradeClicked(tower, path) && tower.CanUpgrade(path, Money))
+            {
+                Money -= path.Next!.Cost;
+                tower.Upgrade(path);
+                return;
+            }
+
+        if (TowerPanel.SellClicked(tower))
+        {
+            Money += tower.SellPrice;
+            towers.Remove(tower);
+            Inspected = null;
+        }
+    }
+
+    Tower? TowerAt(Vector2 pos) =>
+        towers.FirstOrDefault(t => Vector2.Distance(t.Pos, pos) <= Settings.TowerRadius + 2);
 
     void TryPlaceTower(Vector2 pos)
     {
@@ -72,14 +136,18 @@ class Game(Map map)
     bool CanPlace(Vector2 pos) =>
         Money >= TowerShop.Items[Selected].Preview.Cost
         && map.CanBuildAt(pos)
+        && !Hud.Covers(pos, Settings.TowerRadius)
         && towers.All(t => Vector2.Distance(t.Pos, pos) >= Settings.TowerRadius * 2);
 
     public void Draw()
     {
         map.Draw();
+        if (Inspected != null) DrawRange(Inspected.Pos, Inspected.Range, Color.White);
         foreach (var tower in towers) tower.Draw();
         foreach (var enemy in enemies) enemy.Draw();
         foreach (var shot in shots) shot.Draw();
+        foreach (var effect in effects) effect.Draw();
+        foreach (var tower in towers) tower.DrawAbove();
 
         if (!IsOver) DrawPlacementPreview();
         Hud.Draw(this);
@@ -88,11 +156,24 @@ class Game(Map map)
     void DrawPlacementPreview()
     {
         var mouse = GetMousePosition();
-        if (mouse.Y >= Settings.PanelY) return;
+        if (Inspected != null || mouse.Y >= Settings.PanelY || Hud.Covers(mouse, 0)) return;
+
+        // Over a tower we show that it can be clicked instead
+        if (TowerAt(mouse) is Tower hovered)
+        {
+            DrawRing(hovered.Pos, Settings.TowerRadius + 2, Settings.TowerRadius + 5, 0, 360, 48, Color.White);
+            return;
+        }
 
         var preview = TowerShop.Items[Selected].Preview;
         var rangeColor = CanPlace(mouse) ? Color.White : Color.Red;
-        DrawCircleV(mouse, preview.Range, Fade(rangeColor, 0.2f));
-        DrawCircleV(mouse, Settings.TowerRadius, Fade(preview.Color, 0.6f));
+        DrawRange(mouse, preview.Range, rangeColor);
+        preview.DrawAt(mouse);
+    }
+
+    static void DrawRange(Vector2 center, float range, Color color)
+    {
+        Paint.Circle(center, range, Fade(color, 0.18f));
+        DrawRing(center, range - 2, range, 0, 360, 96, Fade(color, 0.6f));
     }
 }
