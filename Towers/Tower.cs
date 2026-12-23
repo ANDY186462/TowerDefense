@@ -59,6 +59,8 @@ abstract class Tower(Vector2 pos)
 
     // ---------- Fighting ----------
 
+    protected virtual Sfx AttackSound => Sfx.Throw;
+
     /// <summary>What happens when a shot from this tower hits an enemy.</summary>
     protected abstract void OnHit(Enemy enemy);
 
@@ -113,6 +115,7 @@ abstract class Tower(Vector2 pos)
 
         aim = Vector2.Normalize(targets[0].Pos - Pos);
         foreach (var target in targets) Fire(target, aim, shots);
+        Audio.Play(AttackSound);
         timer = Cooldown;
         TimeSinceShot = 0;
     }

@@ -8,6 +8,7 @@ class Eagle : Tower
     public override int Cost => 900;
     public override Color Color => new(255, 196, 60, 255);
     public override string DamageText => Number(damage);
+    protected override Sfx AttackSound => Sfx.Claw;
 
     public override bool SeesPastTrees => true;
 
@@ -33,6 +34,7 @@ class Eagle : Tower
 
     protected override void OnHit(Enemy enemy)
     {
+        Audio.Play(AttackSound);
         foreach (var e in HitArea(enemy, area))
         {
             Damage(e, damage);

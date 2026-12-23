@@ -11,6 +11,7 @@ class Kangaroo : Tower
     public override int Cost => 275;
     public override Color Color => new(236, 170, 70, 255);
     public override string DamageText => stompDamage > 0 ? $"{Number(damage)} + {Number(stompDamage)} stomp" : Number(damage);
+    protected override Sfx AttackSound => Sfx.Boomerang;
 
     public Kangaroo(Vector2 pos) : base(pos)
     {

@@ -7,6 +7,7 @@ class Hippo : Tower
     public override int Cost => 350;
     public override Color Color => new(90, 200, 235, 255);
     public override string DamageText => Number(damage);
+    protected override Sfx AttackSound => Sfx.Wave;
     public override bool LivesInWater => true;
     public override bool SeesPastTrees => true; // waves go around the trunks
 

@@ -8,6 +8,7 @@ class Penguin : Tower
     public override int Cost => 150;
     public override Color Color => new(225, 243, 255, 255);
     public override string DamageText => Number(damage);
+    protected override Sfx AttackSound => Sfx.Snow;
 
     public Penguin(Vector2 pos) : base(pos)
     {

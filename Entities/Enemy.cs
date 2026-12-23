@@ -21,6 +21,9 @@ abstract class Enemy(Map map, float health, float speed, float travelled = 0)
 
     /// <summary>How far along the path the enemy has come, in pixels.</summary>
     public float Travelled { get; private set; } = travelled;
+    /// <summary>The sound when it dies. Big food has a deeper one.</summary>
+    public virtual Sfx DeathSound => Radius > 16 ? Sfx.BigPop : Sfx.Pop;
+
     public Vector2 Pos { get; private set; } = map.PointAt(travelled).Pos;
     protected Vector2 Direction { get; private set; } = map.PointAt(travelled).Direction;
 

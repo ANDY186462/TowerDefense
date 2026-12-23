@@ -51,10 +51,15 @@ class Game(Map map)
             if (enemy.IsDead)
             {
                 spawned.AddRange(enemy.SpawnOnDeath());
+                Audio.Play(enemy.DeathSound);
                 Money += enemy.Reward;
                 effects.Add(new Effect(enemy.Pos, enemy.JuiceColor));
             }
-            else if (enemy.Escaped) Lives = Math.Max(0, Lives - enemy.LivesLost);
+            else if (enemy.Escaped)
+            {
+                Lives = Math.Max(0, Lives - enemy.LivesLost);
+                Audio.Play(IsOver ? Sfx.GameOver : Sfx.LoseLife);
+            }
         }
 
         enemies.RemoveAll(e => !e.IsActive);
@@ -67,20 +72,29 @@ class Game(Map map)
             Money += waves.Bonus;
             LastBonus = waves.Bonus;
             bonusTimer = 2.5f;
+            Audio.Play(Sfx.WaveClear);
         }
     }
 
     void HandleInput()
     {
+        if (Hud.Pause.IsClicked || Hud.Speed.IsClicked) Audio.Play(Sfx.Click);
         if (Hud.Pause.IsClicked || IsKeyPressed(KeyboardKey.P)) IsPaused = !IsPaused;
         if (Hud.Speed.IsClicked || IsKeyPressed(KeyboardKey.F)) Speed = Speed == 1 ? 2 : 1;
 
         int chosen = TowerBar.Update(Selected, out bool clickedCard);
-        if (clickedCard) Inspected = null;
+        if (clickedCard)
+        {
+            Inspected = null;
+            Audio.Play(Sfx.Click);
+        }
         Selected = chosen;
 
         if (CanStartWave && (Hud.NextWave.IsClicked || IsKeyPressed(KeyboardKey.Space)))
+        {
             waves.StartNext();
+            Audio.Play(Sfx.WaveStart);
+        }
 
         // Right click puts the tower away and closes the panel
         if (IsMouseButtonPressed(MouseButton.Right))
@@ -104,6 +118,7 @@ class Game(Map map)
         var clicked = TowerAt(mouse);
         bool wasOpen = Inspected != null;
         Inspected = clicked;
+        if (clicked != null) Audio.Play(Sfx.Click);
 
         // The first click outside an open panel only closes it
         if (clicked == null && !wasOpen) TryPlaceTower(mouse);
@@ -118,6 +133,7 @@ class Game(Map map)
             {
                 Money -= path.Next!.Cost;
                 tower.Upgrade(path);
+                Audio.Play(Sfx.Upgrade);
                 return;
             }
 
@@ -125,6 +141,7 @@ class Game(Map map)
         {
             Money += tower.SellPrice;
             towers.Remove(tower);
+            Audio.Play(Sfx.Sell);
             Inspected = null;
         }
     }
@@ -140,6 +157,7 @@ class Game(Map map)
         tower.Map = map;
         towers.Add(tower);
         Money -= tower.Cost;
+        Audio.Play(Sfx.Place);
 
         // The mouse is free again, unless Shift is held to place several
         if (!IsKeyDown(KeyboardKey.LeftShift) && !IsKeyDown(KeyboardKey.RightShift)) Selected = TowerBar.None;

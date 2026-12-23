@@ -6,8 +6,9 @@ static class Hud
     static readonly Color orange = new(222, 150, 45, 255);
 
     static readonly Rectangle statusArea = new(8, 8, 296, 32);
-    static readonly Rectangle buttonArea = new(840, 4, 120, 42);
+    static readonly Rectangle buttonArea = new(804, 4, 156, 42);
 
+    public static readonly CircleButton Sound = new(826, 25, 15);
     public static readonly CircleButton NextWave = new(862, 25, 15);
     public static readonly CircleButton Speed = new(898, 25, 15);
     public static readonly CircleButton Pause = new(934, 25, 15);
@@ -54,6 +55,13 @@ static class Hud
         Pause.Draw(game.IsPaused ? orange : blue);
         if (game.IsPaused) Icons.Triangle(Pause.Center + new Vector2(-1, 0), 7, Color.White);
         else Icons.Pause(Pause.Center, 6, Color.White);
+    }
+
+    /// <summary>Also shown in the menu.</summary>
+    public static void DrawSoundButton()
+    {
+        Sound.Draw(Audio.IsMuted ? new Color(110, 108, 124, 255) : blue);
+        Icons.Speaker(Sound.Center, Audio.IsMuted);
     }
 
     static void DrawGameOver(int wave)

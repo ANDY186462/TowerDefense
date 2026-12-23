@@ -7,7 +7,7 @@ static class Text
     {
         // Characters 32-255 cover English and Norwegian (æ, ø, å)
         int[] characters = Enumerable.Range(32, 224).ToArray();
-        font = LoadFontEx(FindAsset("LilitaOne-Regular.ttf"), 96, characters, characters.Length);
+        font = LoadFontEx(Assets.Find("LilitaOne-Regular.ttf"), 96, characters, characters.Length);
         GenTextureMipmaps(ref font.Texture);
         SetTextureFilter(font.Texture, TextureFilter.Trilinear);
     }
@@ -24,15 +24,4 @@ static class Text
 
     public static void DrawCentered(string text, float centerX, float y, float size, Color color) =>
         Draw(text, centerX - Measure(text, size) / 2, y, size, color);
-
-    // The program runs from bin/, so search upwards until we find the Assets folder
-    static string FindAsset(string name)
-    {
-        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
-        {
-            string path = Path.Combine(dir.FullName, "Assets", name);
-            if (File.Exists(path)) return path;
-        }
-        throw new FileNotFoundException($"Could not find Assets/{name}");
-    }
 }

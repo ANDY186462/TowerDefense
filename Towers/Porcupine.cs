@@ -7,6 +7,7 @@ class Porcupine : Tower
     public override int Cost => 100;
     public override Color Color => new(245, 232, 205, 255);
     public override string DamageText => Number(damage);
+    protected override Sfx AttackSound => Sfx.Quill;
 
     public Porcupine(Vector2 pos) : base(pos)
     {

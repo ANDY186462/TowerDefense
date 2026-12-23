@@ -7,6 +7,7 @@ class Llama : Tower
     public override int Cost => 425;
     public override Color Color => new(205, 235, 150, 255);
     public override string DamageText => Number(damage);
+    protected override Sfx AttackSound => Sfx.Spit;
 
     public Llama(Vector2 pos) : base(pos)
     {

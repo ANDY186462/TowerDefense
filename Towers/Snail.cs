@@ -7,6 +7,7 @@ class Snail : Tower
     public override int Cost => 100;
     public override Color Color => new(170, 225, 80, 255);
     public override string DamageText => poison > 0 ? $"0.5 + {Number(poison)}/s" : "0.5";
+    protected override Sfx AttackSound => Sfx.Slime;
 
     public Snail(Vector2 pos) : base(pos)
     {

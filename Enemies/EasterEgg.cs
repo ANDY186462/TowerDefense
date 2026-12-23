@@ -5,6 +5,7 @@ class EasterEgg(Map map, int wave) : Enemy(map, health: 90 + wave * 16, speed: 2
     public override Color JuiceColor => new(255, 150, 190, 255);
     public override int Reward => 150;
     public override int LivesLost => 30;
+    public override Sfx DeathSound => Sfx.EggCrack;
 
     // One of each kind of sweets
     public override IEnumerable<Enemy> SpawnOnDeath() =>

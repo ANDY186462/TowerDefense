@@ -43,6 +43,21 @@ static class Icons
         else DrawTriangle(tip, bottom, top, color);
     }
 
+    public static void Speaker(Vector2 center, bool muted)
+    {
+        DrawRectangleRec(new Rectangle(center.X - 8, center.Y - 3, 5, 6), Color.White);
+        DrawTriangle(center + new Vector2(1, -8), center + new Vector2(-7, 0), center + new Vector2(1, 8), Color.White);
+
+        if (muted)
+        {
+            DrawLineEx(center + new Vector2(3, -3), center + new Vector2(9, 3), 2, Color.White);
+            DrawLineEx(center + new Vector2(3, 3), center + new Vector2(9, -3), 2, Color.White);
+            return;
+        }
+        DrawRing(center, 4, 5.6f, -45, 45, 12, Color.White);
+        DrawRing(center, 7.5f, 9.2f, -45, 45, 12, Color.White);
+    }
+
     public static void Pause(Vector2 center, float size, Color color)
     {
         DrawRectangleRec(new Rectangle(center.X - size, center.Y - size, size * 0.7f, size * 2), color);

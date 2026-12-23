@@ -8,6 +8,7 @@ static class Display
         SetTargetFPS(60);
         FitWindowToMonitor();
         Text.Load();
+        Audio.Load();
     }
 
     public static void Update()
@@ -41,6 +42,7 @@ static class Display
 
     public static void Close()
     {
+        Audio.Close();
         Text.Unload();
         CloseWindow();
     }

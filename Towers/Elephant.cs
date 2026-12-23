@@ -7,6 +7,7 @@ class Elephant : Tower
     public override int Cost => 220;
     public override Color Color => new(90, 180, 245, 255);
     public override string DamageText => Number(damage);
+    protected override Sfx AttackSound => Sfx.Water;
 
     public Elephant(Vector2 pos) : base(pos)
     {
