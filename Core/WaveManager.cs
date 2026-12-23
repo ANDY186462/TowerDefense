@@ -5,6 +5,7 @@ class WaveManager(Map map)
 
     readonly Queue<Enemy> queue = new();
     float timer;
+    int nextRoute;
 
     public int Number { get; private set; }
     public bool IsSpawning => queue.Count > 0;
@@ -30,7 +31,7 @@ class WaveManager(Map map)
     // Tougher types appear in later waves. i % 8 == 0 means "every eighth enemy".
     Enemy CreateEnemy(int i)
     {
-        if (Number >= 8 && i % 9 == 0) return new Pizza(map, Number);
+        if (Number >= 8 && i % 16 == 0) return new Pizza(map, Number);
         if (Number >= 6 && i % 8 == 0) return new Burger(map, Number);
         if (Number >= 4 && i % 5 == 0) return new Watermelon(map, Number);
         if (Number >= 3 && i % 4 == 0) return new Corn(map, Number);
@@ -45,7 +46,9 @@ class WaveManager(Map map)
         timer -= dt;
         if (timer > 0) return;
 
-        enemies.Add(queue.Dequeue());
+        var enemy = queue.Dequeue();
+        enemy.Follow(map.Routes[nextRoute++ % map.Routes.Length]); // take turns between the entrances
+        enemies.Add(enemy);
         timer = SpawnInterval;
     }
 }

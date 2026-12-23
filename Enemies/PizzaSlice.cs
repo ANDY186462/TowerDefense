@@ -1,10 +1,18 @@
-/// <summary>One slice of a pizza.</summary>
-class PizzaSlice(Map map, int wave, float travelled) : Enemy(map, health: 2 + wave * 0.5f, speed: 78 + wave * 3, travelled)
+/// <summary>One slice of a pizza. Its toppings fall off when it dies.</summary>
+class PizzaSlice(Map map, int wave, float travelled) : Enemy(map, health: 1 + wave * 0.8f, speed: 78 + wave * 3, travelled)
 {
     public override float Radius => 12;
     public override Color JuiceColor => new(250, 196, 84, 255);
     public override int Reward => 4;
     public override int LivesLost => 2;
+
+    public override IEnumerable<Enemy> SpawnOnDeath() =>
+        InARow(count: 3, gap: 20, (i, travelled) => i switch
+        {
+            0 => new Pepperoni(Map, wave, travelled),
+            1 => new Tomato(Map, wave, travelled),
+            _ => new Cheese(Map, wave, travelled),
+        });
 
     protected override void DrawBody()
     {

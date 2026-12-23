@@ -39,7 +39,7 @@ class Penguin : Tower
     }
 
     // Choose enemies that can be frozen before the others
-    protected override float Priority(Enemy enemy) => enemy.Travelled + (enemy.CanBeFrozen ? 100_000 : 0);
+    protected override float Priority(Enemy enemy) => enemy.Progress + (enemy.CanBeFrozen ? 100_000 : 0);
 
     protected override void DrawWeapon(Vector2 pos, Vector2 aim)
     {

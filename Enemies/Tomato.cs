@@ -1,9 +1,12 @@
-/// <summary>The ordinary enemy.</summary>
-class Tomato(Map map, int wave) : Enemy(map, health: 2 + wave, speed: 70 + wave * 4)
+/// <summary>The ordinary enemy. Also falls out of burgers and pizza slices.</summary>
+class Tomato(Map map, int wave, float travelled = 0) : Enemy(map, health: 2 + wave, speed: 70 + wave * 4, travelled)
 {
+    // Tomatoes that fall out of other food are worth less
+    readonly int reward = travelled > 0 ? 4 : 10;
+
     public override float Radius => 15;
     public override Color JuiceColor => new(228, 66, 56, 255);
-    public override int Reward => 10;
+    public override int Reward => reward;
     public override int LivesLost => 2;
 
     protected override void DrawBody()

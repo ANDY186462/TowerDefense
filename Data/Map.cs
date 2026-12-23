@@ -4,9 +4,9 @@ record Pond(float X, float Y, float Radius)
     public Vector2 Center => new(X, Y);
 }
 
-enum Theme { Grass, Jungle, Desert, Snow }
+enum Theme { Grass, Jungle, Desert, Snow, Thailand }
 
-enum TreeKind { Leafy, Palm, Cactus, Rock, SnowPine, IceBlock, Snowman }
+enum TreeKind { Leafy, Palm, Cactus, Rock, SnowPine, IceBlock, Snowman, Stall, Barrels, CoconutPalm, Chedi, TukTuk }
 
 /// <summary>A tree, cactus or big rock. The middle of it blocks the view.</summary>
 record Tree(float X, float Y, float Size, TreeKind Kind = TreeKind.Leafy)
@@ -21,6 +21,15 @@ record Pyramid(float X, float Y, float Width, float Height);
 /// <summary>Only decoration, like the pyramids. X and Y are the middle of the bottom edge.</summary>
 record Igloo(float X, float Y, float Radius);
 
+/// <summary>Only decoration, like the pyramids. X and Y are the middle of the bottom edge.</summary>
+record Temple(float X, float Y, float Width);
+
+/// <summary>A small boat on the water. It takes up space, so no animal can stand there.</summary>
+record Boat(float X, float Y);
+
+/// <summary>A string of lanterns between two points.</summary>
+record LanternString(Vector2 From, Vector2 To);
+
 /// <summary>A map: the path the food walks along, and everything that stands around it.</summary>
 class Map(string name, Color ground, Vector2[] path)
 {
@@ -32,6 +41,9 @@ class Map(string name, Color ground, Vector2[] path)
     public Tree[] Trees { get; init; } = [];
     public Pyramid[] Pyramids { get; init; } = [];
     public Igloo[] Igloos { get; init; } = [];
+    public Temple[] Temples { get; init; } = [];
+    public Boat[] Boats { get; init; } = [];
+    public LanternString[] Lanterns { get; init; } = [];
     /// <summary>Frozen lakes. Animals can stand on them, and food slides faster over them.</summary>
     public Pond[] Ice { get; init; } = [];
     public Theme Theme { get; init; }
@@ -41,25 +53,20 @@ class Map(string name, Color ground, Vector2[] path)
 
     // ---------- The path ----------
 
-    /// <summary>Total length of the path in pixels.</summary>
-    public float Length { get; } = Enumerable.Range(1, path.Length - 1).Sum(i => Vector2.Distance(path[i - 1], path[i]));
+    /// <summary>Makes all food slower or faster on this map.</summary>
+    public float FoodSpeed { get; init; } = 1;
 
-    /// <summary>The position and direction after walking a given distance along the path.</summary>
-    public (Vector2 Pos, Vector2 Direction) PointAt(float distance)
-    {
-        for (int i = 1; i < path.Length; i++)
-        {
-            var segment = path[i] - path[i - 1];
-            float length = segment.Length();
-            if (distance <= length || i == path.Length - 1)
-                return (path[i - 1] + segment / length * Math.Min(distance, length), segment / length);
-            distance -= length;
-        }
-        throw new InvalidOperationException("A map needs at least two points");
-    }
+    /// <summary>A second entrance, if the map has one.</summary>
+    public Vector2[]? SecondPath { get; init; }
+
+    Route[]? routes;
+    public Route[] Routes => routes ??= SecondPath == null ? [new(path)] : [new(path), new(SecondPath)];
+
+    public float LongestRoute => Routes.Max(r => r.Length);
 
     float DistanceToPath(Vector2 pos) =>
-        Enumerable.Range(1, path.Length - 1).Min(i => DistanceToSegment(pos, path[i - 1], path[i]));
+        Routes.Min(route => Enumerable.Range(1, route.Points.Length - 1)
+            .Min(i => DistanceToSegment(pos, route.Points[i - 1], route.Points[i])));
 
     static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b)
     {
@@ -82,6 +89,8 @@ class Map(string name, Color ground, Vector2[] path)
         if (Trees.Any(t => Vector2.Distance(t.Pos, pos) < t.Size + r * 0.6f))
             return false;
 
+        if (Boats.Any(b => MathF.Abs(b.X - pos.X) < 68 && MathF.Abs(b.Y - pos.Y) < 34)) return false;
+        if (Temples.Any(t => IsOnTemple(t, pos))) return false;
         if (Pyramids.Any(p => IsOnPyramid(p, pos)) || Igloos.Any(i => IsOnIgloo(i, pos))) return false;
         if (DistanceToPath(pos) < Settings.PathWidth / 2 + r) return false; // also keeps the bridges free
 
@@ -89,6 +98,9 @@ class Map(string name, Color ground, Vector2[] path)
             ? Water.Any(w => Vector2.Distance(w.Center, pos) < w.Radius - r * 0.6f)
             : Water.All(w => Vector2.Distance(w.Center, pos) > w.Radius + r);
     }
+
+    static bool IsOnTemple(Temple t, Vector2 pos) =>
+        MathF.Abs(t.X - pos.X) < t.Width * 0.5f + Settings.TowerRadius && pos.Y < t.Y + Settings.TowerRadius && pos.Y > t.Y - t.Width;
 
     static bool IsOnIgloo(Igloo igloo, Vector2 pos) =>
         pos.Y < igloo.Y + Settings.TowerRadius && Vector2.Distance(new(igloo.X, igloo.Y), pos) < igloo.Radius + Settings.TowerRadius;
@@ -127,18 +139,23 @@ class Map(string name, Color ground, Vector2[] path)
         DrawRectangle(0, 0, Settings.Width, Settings.Height, ground);
         foreach (var d in decorations.Where(d => !d.OnPath)) DrawDecoration(d);
         if (Ice.Length > 0) DrawIce();
+        if (Theme == Theme.Thailand)
+            foreach (var tree in Trees.Where(t => t.Kind == TreeKind.Stall)) // warm light on the ground
+                for (int i = 4; i > 0; i--) Paint.Circle(tree.Pos + new Vector2(0, 14), tree.Size * (0.7f + i * 0.42f), Fade(new Color(255, 170, 80, 255), 0.07f));
         if (Water.Length > 0) DrawWater();
+        foreach (var boat in Boats) DrawBoat(boat);
 
         // Three layers: soft shadow, dark edge and the road itself
         DrawRoad(Settings.PathWidth + 14, Paint.Shade(ground, -0.18f));
         DrawRoad(Settings.PathWidth + 6, Paint.Shade(PathColor, -0.35f));
         DrawRoad(Settings.PathWidth, PathColor);
-        if (Ice.Length > 0) DrawIcyRoad();
+        if (Ice.Length > 0) foreach (var route in Routes) DrawIcyRoad(route);
 
         foreach (var d in decorations.Where(d => d.OnPath)) DrawDecoration(d);
-        if (Water.Length > 0) DrawBridges();
+        if (Water.Length > 0) foreach (var route in Routes) DrawBridges(route);
         foreach (var p in Pyramids) DrawPyramid(p);
         foreach (var igloo in Igloos) DrawIgloo(igloo);
+        foreach (var temple in Temples) DrawTemple(temple);
         foreach (var tree in Trees) Paint.Circle(tree.Pos + new Vector2(6, 9), tree.Size * 1.05f, Fade(Color.Black, 0.22f));
     }
 
@@ -152,24 +169,33 @@ class Map(string name, Color ground, Vector2[] path)
             else if (Trees[i].Kind == TreeKind.SnowPine) DrawSnowPine(Trees[i]);
             else if (Trees[i].Kind == TreeKind.IceBlock) DrawIceBlock(Trees[i]);
             else if (Trees[i].Kind == TreeKind.Snowman) DrawSnowman(Trees[i]);
+            else if (Trees[i].Kind == TreeKind.Stall) DrawStall(Trees[i], i);
+            else if (Trees[i].Kind == TreeKind.Barrels) DrawBarrels(Trees[i]);
+            else if (Trees[i].Kind == TreeKind.CoconutPalm) DrawCoconutPalm(Trees[i], i);
+            else if (Trees[i].Kind == TreeKind.Chedi) DrawChedi(Trees[i]);
+            else if (Trees[i].Kind == TreeKind.TukTuk) DrawTukTuk(Trees[i]);
             else DrawTree(Trees[i], i);
         }
         if (Theme == Theme.Snow) DrawFallingSnow();
+        foreach (var lanterns in Lanterns) DrawLanterns(lanterns);
+        if (Theme == Theme.Thailand) DrawSkyLanterns();
     }
 
     void DrawRoad(float width, Color color)
     {
-        for (int i = 1; i < path.Length; i++)
-        {
-            DrawLineEx(path[i - 1], path[i], width, color);
-            Paint.Circle(path[i], width / 2, color);
-        }
+        foreach (var route in Routes)
+            for (int i = 1; i < route.Points.Length; i++)
+            {
+                DrawLineEx(route.Points[i - 1], route.Points[i], width, color);
+                Paint.Circle(route.Points[i], width / 2, color);
+            }
     }
 
     void DrawWater()
     {
-        var deep = new Color(38, 122, 150, 255);
-        var shallow = new Color(62, 158, 176, 255);
+        bool isCrystal = Theme == Theme.Thailand;
+        var deep = isCrystal ? new Color(44, 190, 200, 255) : new Color(38, 122, 150, 255);
+        var shallow = isCrystal ? new Color(140, 236, 222, 255) : new Color(62, 158, 176, 255);
 
         foreach (var w in Water) Paint.Circle(w.Center, w.Radius + 9, Paint.Shade(ground, -0.25f));
         foreach (var w in Water) Paint.Circle(w.Center, w.Radius + 5, ShoreColor);
@@ -185,6 +211,33 @@ class Map(string name, Color ground, Vector2[] path)
                 float angle = random.NextSingle() * MathF.Tau, distance = MathF.Sqrt(random.NextSingle()) * (w.Radius - 18);
                 var pos = w.Center + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * distance;
 
+                if (isCrystal && i == 0)
+                {
+                    // Pebbles on the bottom, and a fish that swims back and forth
+                    Paint.Circle(pos, 3, Fade(new Color(236, 214, 160, 255), 0.55f));
+                    Paint.Circle(pos + new Vector2(8, 5), 2, Fade(new Color(236, 214, 160, 255), 0.55f));
+                    if (random.Next(3) > 0) continue;
+
+                    float swim = time * 0.5f + w.X, direction = MathF.Cos(swim) > 0 ? 1 : -1;
+                    var fish = pos + new Vector2(MathF.Sin(swim) * 16, 0);
+                    var orange = new Color(255, 138, 58, 255);
+                    DrawLineEx(fish - new Vector2(direction * 5, 0), fish - new Vector2(direction * 9, 3), 2.4f, orange);
+                    DrawLineEx(fish - new Vector2(direction * 5, 0), fish - new Vector2(direction * 9, -3), 2.4f, orange);
+                    DrawLineEx(fish - new Vector2(direction * 5, 0), fish + new Vector2(direction * 3, 0), 5, orange);
+                    Paint.Circle(fish + new Vector2(direction * 3, 0), 2.5f, Color.White);
+                    continue;
+                }
+                if (isCrystal && i == 1 && random.Next(3) == 0)
+                {
+                    // Lotus
+                    for (int k = 0; k < 7; k++)
+                    {
+                        float petal = k * MathF.Tau / 7;
+                        Paint.Circle(pos + new Vector2(MathF.Cos(petal), MathF.Sin(petal)) * 4, 3, k % 2 == 0 ? new Color(255, 142, 190, 255) : new Color(255, 184, 214, 255));
+                    }
+                    Paint.Circle(pos, 2.4f, new Color(255, 222, 96, 255));
+                    continue;
+                }
                 if (i % 4 == 0 && Theme == Theme.Jungle)
                 {
                     float size = 6 + random.NextSingle() * 3;
@@ -199,16 +252,16 @@ class Map(string name, Color ground, Vector2[] path)
     }
 
     // Where the path crosses water it lies on wooden planks
-    void DrawBridges()
+    void DrawBridges(Route route)
     {
         const float Half = Settings.PathWidth / 2 + 2;
         var wood = new Color(170, 114, 66, 255);
         bool IsWater(Vector2 pos, float margin) => Water.Any(w => Vector2.Distance(w.Center, pos) < w.Radius + margin);
 
         int plank = 0;
-        for (float d = 0; d < Length; d += 8)
+        for (float d = 0; d < route.Length; d += 8)
         {
-            var (pos, direction) = PointAt(d);
+            var (pos, direction) = route.PointAt(d);
             if (!IsWater(pos, 14)) continue;
 
             var side = new Vector2(-direction.Y, direction.X);
@@ -217,9 +270,9 @@ class Map(string name, Color ground, Vector2[] path)
         }
 
         // Rails with posts along both edges
-        for (float d = 0; d < Length; d += 8)
+        for (float d = 0; d < route.Length; d += 8)
         {
-            var (pos, direction) = PointAt(d);
+            var (pos, direction) = route.PointAt(d);
             if (!IsWater(pos, 14)) continue;
 
             var side = new Vector2(-direction.Y, direction.X);
@@ -305,17 +358,17 @@ class Map(string name, Color ground, Vector2[] path)
     }
 
     // The part of the path that lies on ice is blue and shiny, so you can see where it is slippery
-    void DrawIcyRoad()
+    void DrawIcyRoad(Route route)
     {
         var icy = new Color(116, 184, 222, 255);
-        for (float d = 0; d < Length; d += 6)
+        for (float d = 0; d < route.Length; d += 6)
         {
-            var (pos, _) = PointAt(d);
+            var (pos, _) = route.PointAt(d);
             if (IsOnIce(pos)) Paint.Circle(pos, Settings.PathWidth / 2, icy);
         }
-        for (float d = 0; d < Length; d += 34)
+        for (float d = 0; d < route.Length; d += 34)
         {
-            var (pos, direction) = PointAt(d);
+            var (pos, direction) = route.PointAt(d);
             if (!IsOnIce(pos)) continue;
             var side = new Vector2(-direction.Y, direction.X) * ((int)(d / 34) % 3 - 1) * 10;
             DrawLineEx(pos + side - direction * 8, pos + side + direction * 8, 2.4f, Fade(Color.White, 0.6f));
@@ -355,6 +408,310 @@ class Map(string name, Color ground, Vector2[] path)
         DrawCircleSector(door, r * 0.31f, 180, 360, 40, new Color(255, 178, 84, 255));
         DrawCircleSector(door, r * 0.18f, 180, 360, 40, new Color(255, 224, 140, 255));
         DrawLineEx(center + new Vector2(-r - 3, 0), center + new Vector2(r + 3, 0), 3, Paint.Outline);
+    }
+
+    // A market stall with a striped roof, goods on the table and smoke from the grill
+    static void DrawStall(Tree tree, int index)
+    {
+        Color[] colors = [new(224, 72, 78, 255), new(52, 150, 160, 255), new(240, 158, 52, 255), new(150, 92, 190, 255)];
+        var color = colors[index % colors.Length];
+        var cream = new Color(255, 238, 208, 255);
+        var wood = new Color(140, 90, 58, 255);
+        float s = tree.Size, half = s * 1.05f, time = (float)GetTime();
+        var pos = tree.Pos;
+
+        // Posts, the lit room behind and the table
+        Paint.RoundedBox(new Rectangle(pos.X - half - 2, pos.Y - s * 0.5f, half * 2 + 4, s * 1.35f + 2), 4, Paint.Outline);
+        Paint.RoundedBox(new Rectangle(pos.X - half, pos.Y - s * 0.5f, half * 2, s * 0.9f), 2, new Color(255, 196, 104, 255));
+        Paint.RoundedBox(new Rectangle(pos.X - half, pos.Y + s * 0.38f, half * 2, s * 0.45f), 3, wood);
+        DrawLineEx(pos + new Vector2(-half, s * 0.4f), pos + new Vector2(half, s * 0.4f), 3, Paint.Shade(wood, 0.3f));
+
+        // Bowls and fruit on the table
+        for (int i = -1; i <= 1; i++)
+        {
+            var goods = pos + new Vector2(i * s * 0.62f, s * 0.28f);
+            switch ((index + i + 3) % 3)
+            {
+                case 0: // coconut with a straw
+                    DrawLineEx(goods, goods + new Vector2(s * 0.16f, -s * 0.36f), 2, new Color(255, 96, 130, 255));
+                    Paint.Ball(goods, s * 0.2f, new Color(120, 184, 84, 255));
+                    Paint.Circle(goods + new Vector2(0, -s * 0.07f), s * 0.1f, Color.White);
+                    break;
+                case 1: // mangoes
+                    Paint.Ball(goods + new Vector2(-s * 0.1f, 0), s * 0.15f, new Color(255, 190, 50, 255));
+                    Paint.Ball(goods + new Vector2(s * 0.12f, 0), s * 0.15f, new Color(255, 150, 60, 255));
+                    break;
+                default: // grilled skewers
+                    for (int k = -1; k <= 1; k++)
+                        Paint.Bar(goods + new Vector2(k * s * 0.13f, s * 0.12f), goods + new Vector2(k * s * 0.13f, -s * 0.2f), s * 0.08f, new Color(196, 104, 52, 255));
+                    break;
+            }
+        }
+
+        // The roof: stripes with round edges
+        const int Stripes = 6;
+        float width = (half * 2 + 8) / Stripes, left = pos.X - half - 4, top = pos.Y - s * 0.95f, bottom = pos.Y - s * 0.22f;
+        Paint.RoundedBox(new Rectangle(left - 2, top - 2, width * Stripes + 4, bottom - top + 4), 4, Paint.Outline);
+        for (int i = 0; i < Stripes; i++) Paint.Circle(new Vector2(left + (i + 0.5f) * width, bottom), width / 2 + 2, Paint.Outline);
+        for (int i = 0; i < Stripes; i++)
+        {
+            var stripe = i % 2 == 0 ? color : cream;
+            DrawRectangleRec(new Rectangle(left + i * width, top, width + 0.3f, bottom - top), stripe);
+            Paint.Circle(new Vector2(left + (i + 0.5f) * width, bottom), width / 2, stripe);
+        }
+        DrawRectangleRec(new Rectangle(left, top, width * Stripes, 4), Fade(Color.White, 0.25f));
+
+        // Smoke from every second stall
+        if (index % 2 == 0)
+            for (int i = 0; i < 4; i++)
+            {
+                float t = (time * 0.35f + i * 0.25f + index * 0.13f) % 1;
+                Paint.Circle(new Vector2(pos.X + s * 0.5f + MathF.Sin(t * 5 + i) * 5, top - t * 34), 4 + t * 8, Fade(new Color(220, 220, 235, 255), 0.28f * (1 - t)));
+            }
+    }
+
+    static void DrawBarrels(Tree tree)
+    {
+        var wood = new Color(156, 100, 62, 255);
+        float s = tree.Size;
+        foreach (var (x, y) in ((float, float)[])[(-0.5f, 0.2f), (0.55f, 0.3f), (0, -0.35f)])
+        {
+            var pos = tree.Pos + new Vector2(x, y) * s;
+            Paint.Ball(pos, s * 0.55f, wood);
+            DrawRing(pos, s * 0.34f, s * 0.42f, 0, 360, 32, new Color(96, 100, 118, 255));
+            DrawLineEx(pos + new Vector2(-s * 0.3f, 0), pos + new Vector2(s * 0.3f, 0), 1.6f, Paint.Shade(wood, -0.35f));
+        }
+    }
+
+    // A longtail boat: slim hull, a high bow with ribbons, a roof and a long motor shaft
+    static void DrawBoat(Boat boat)
+    {
+        float time = (float)GetTime();
+        var pos = new Vector2(boat.X, boat.Y + MathF.Sin(time * 1.3f + boat.X) * 1.5f);
+        var wood = new Color(176, 98, 54, 255);
+        Color[] ribbons = [new(255, 96, 150, 255), new(255, 214, 70, 255), new(88, 206, 120, 255)];
+
+        // The motor and its shaft behind the boat
+        Paint.Bar(pos + new Vector2(-42, 1), pos + new Vector2(-62, 9), 2, new Color(150, 156, 172, 255));
+        Paint.Ball(pos + new Vector2(-40, -2), 4.5f, new Color(108, 116, 136, 255));
+
+        // The hull bends upwards towards the bow
+        Vector2 Hull(float t) => pos + new Vector2(-44 + 92 * t, 5 - MathF.Pow(t, 4) * 25 - MathF.Pow(1 - t, 6) * 6);
+        for (int pass = 0; pass < 3; pass++)
+            for (float t = 0; t < 1; t += 0.03f)
+            {
+                float width = 13 - MathF.Pow(t, 3) * 9;
+                DrawLineEx(Hull(t), Hull(Math.Min(1, t + 0.05f)), pass == 0 ? width + 5 : pass == 1 ? width : 3,
+                    pass == 0 ? Paint.Outline : pass == 1 ? wood : new Color(250, 214, 120, 255));
+            }
+
+        // Fruit for sale, and the roof on four posts
+        for (int i = 0; i < 3; i++)
+            Paint.Ball(pos + new Vector2(17 + i * 7, -2 - i), 4, i % 2 == 0 ? new Color(255, 176, 50, 255) : new Color(128, 192, 80, 255));
+        foreach (int x in (int[])[-26, 8]) Paint.Bar(pos + new Vector2(x, 2), pos + new Vector2(x, -13), 1.6f, wood);
+        Paint.RoundedBox(new Rectangle(pos.X - 34, pos.Y - 21, 50, 11), 5, Paint.Outline);
+        Paint.RoundedBox(new Rectangle(pos.X - 32, pos.Y - 19, 46, 7), 3, new Color(52, 160, 170, 255));
+        for (int i = 0; i < 4; i++) DrawRectangleRec(new Rectangle(pos.X - 28 + i * 12, pos.Y - 19, 5, 7), new Color(255, 240, 214, 255));
+
+        // Ribbons and flowers around the bow
+        for (int i = 0; i < 3; i++)
+        {
+            var knot = Hull(0.93f) + new Vector2(-1, 2 + i * 2);
+            var end = knot + new Vector2(-3 + i * 4 + MathF.Sin(time * 3 + i) * 2, 13 + i % 2 * 3);
+            Paint.Bar(knot, end, 2, ribbons[i]);
+        }
+        Paint.Ball(Hull(0.94f), 4.2f, ribbons[0]);
+        Paint.Circle(Hull(0.94f), 1.6f, ribbons[1]);
+    }
+
+    // A temple with white walls, golden columns and three layers of roof
+    void DrawTemple(Temple temple)
+    {
+        var gold = new Color(250, 196, 66, 255);
+        var red = new Color(206, 72, 48, 255);
+        var green = new Color(38, 132, 98, 255);
+        var wall = new Color(255, 244, 224, 255);
+        float w = temple.Width, x = temple.X, y = temple.Y;
+
+        for (int i = 5; i > 0; i--) Paint.Circle(new Vector2(x, y - w * 0.3f), w * (0.3f + i * 0.09f), Fade(new Color(255, 190, 90, 255), 0.06f));
+
+        // Steps
+        for (int i = 0; i < 3; i++)
+        {
+            float half = w * (0.5f - i * 0.035f);
+            Paint.RoundedBox(new Rectangle(x - half - 2, y - 6 - i * 6, half * 2 + 4, 9), 2, Paint.Outline);
+            Paint.RoundedBox(new Rectangle(x - half, y - 5 - i * 6, half * 2, 6), 1, Paint.Shade(wall, -0.12f));
+        }
+
+        // Walls, columns, windows and the door
+        float floor = y - 17, height = w * 0.23f, wide = w * 0.4f;
+        DrawRectangleRec(new Rectangle(x - wide - 2, floor - height, wide * 2 + 4, height + 1), Paint.Outline);
+        DrawRectangleRec(new Rectangle(x - wide, floor - height, wide * 2, height), wall);
+        for (int i = -3; i <= 3; i++)
+        {
+            if (i == 0) continue;
+            Paint.Bar(new Vector2(x + i * wide * 0.31f, floor - 1), new Vector2(x + i * wide * 0.31f, floor - height), 3.4f, gold);
+        }
+        Paint.RoundedBox(new Rectangle(x - 10, floor - height * 0.86f, 20, height * 0.86f), 6, Paint.Outline);
+        Paint.RoundedBox(new Rectangle(x - 8, floor - height * 0.8f, 16, height * 0.8f), 5, new Color(255, 186, 84, 255));
+        DrawLineEx(new Vector2(x, floor), new Vector2(x, floor - height * 0.7f), 1.6f, red);
+
+        // The roofs, from the widest to the narrowest
+        for (int layer = 0; layer < 3; layer++)
+        {
+            float half = w * (0.5f - layer * 0.12f), bottom = floor - height + 4 - layer * w * 0.115f, tall = w * (0.42f - layer * 0.03f);
+            Vector2 top = new(x, bottom - tall), left = new(x - half, bottom), right = new(x + half, bottom);
+
+            Vector2 innerTop = top + new Vector2(0, 7), innerLeft = left + new Vector2(13, -3), innerRight = right + new Vector2(-13, -3);
+            DrawTriangle(top, left, right, green);
+            DrawTriangle(innerTop, innerLeft, innerRight, red);
+
+            // Rows of roof tiles
+            for (int row = 1; row < 4; row++)
+            {
+                float t = row / 4f;
+                DrawLineEx(Vector2.Lerp(innerTop, innerLeft, t), Vector2.Lerp(innerTop, innerRight, t), 1.3f, Paint.Shade(red, -0.25f));
+            }
+
+            // Golden edges that curl up at the ends
+            foreach (var (corner, side) in ((Vector2, int)[])[(left, -1), (right, 1)])
+            {
+                var curl = corner + new Vector2(side * 5, -14);
+                Paint.Bar(top, corner, 3, gold);
+                Paint.Bar(corner, curl, 1.8f, gold);
+                Paint.Circle(curl, 1.4f, gold);
+            }
+            Paint.Bar(left, right, 2.6f, gold);
+            if (layer == 2)
+            {
+                Paint.Bar(top, top + new Vector2(0, -15), 2.6f, gold);
+                Paint.Ball(top + new Vector2(0, -4), 4, gold);
+            }
+        }
+    }
+
+    // A golden bell-shaped tower
+    static void DrawChedi(Tree tree)
+    {
+        var gold = new Color(248, 194, 62, 255);
+        float s = tree.Size;
+        var pos = tree.Pos + new Vector2(0, s * 0.75f);
+        for (int pass = 0; pass < 2; pass++)
+        {
+            float extra = pass == 0 ? 2.4f : 0;
+            for (float t = 0; t <= 1; t += 0.012f)
+            {
+                float half = t switch
+                {
+                    < 0.09f => 1f,
+                    < 0.18f => 0.86f,
+                    < 0.27f => 0.72f,
+                    < 0.52f => 0.6f - MathF.Pow((t - 0.27f) / 0.25f, 2.2f) * 0.3f,
+                    < 0.58f => 0.34f,
+                    _ => 0.2f * (1 - (t - 0.58f) / 0.42f) + 0.02f,
+                };
+                float y = -t * s * 2.35f;
+                var color = pass == 0 ? Paint.Outline : Paint.Shade(gold, (int)(t * 34) % 3 == 0 ? -0.16f : 0);
+                DrawLineEx(pos + new Vector2(-half * s - extra, y), pos + new Vector2(half * s + extra, y), s * 0.045f + 0.6f + extra * 1.6f, color);
+            }
+        }
+        DrawLineEx(pos + new Vector2(-s * 0.3f, -s * 0.72f), pos + new Vector2(-s * 0.22f, -s * 1.05f), 2.6f, Fade(Color.White, 0.6f));
+    }
+
+    static void DrawTukTuk(Tree tree)
+    {
+        float s = tree.Size;
+        var pos = tree.Pos;
+        var blue = new Color(44, 116, 214, 255);
+        var yellow = new Color(255, 208, 66, 255);
+
+        // Wheels, body, windscreen and roof
+        foreach (float x in (float[])[-0.75f, 0.85f])
+        {
+            Paint.Circle(pos + new Vector2(x * s, s * 0.62f), s * 0.3f, Paint.Outline);
+            Paint.Circle(pos + new Vector2(x * s, s * 0.62f), s * 0.13f, new Color(200, 206, 220, 255));
+        }
+        foreach (float x in (float[])[-1.02f, -0.1f, 0.55f])
+            Paint.Bar(pos + new Vector2(x * s, 0), pos + new Vector2((x == 0.55f ? 0.38f : x) * s, -s * 0.72f), 2, new Color(200, 206, 220, 255));
+        Paint.RoundedBox(new Rectangle(pos.X - s * 1.15f - 2, pos.Y - 2, s * 1.75f + 4, s * 0.6f + 4), 6, Paint.Outline);
+        Paint.RoundedBox(new Rectangle(pos.X - s * 1.15f, pos.Y, s * 1.75f, s * 0.6f), 5, blue);
+        Paint.Bar(pos + new Vector2(s * 0.55f, s * 0.12f), pos + new Vector2(s * 1.02f, s * 0.42f), s * 0.28f, blue);
+        DrawLineEx(pos + new Vector2(-s * 1.1f, s * 0.32f), pos + new Vector2(s * 0.55f, s * 0.32f), 3.4f, yellow);
+        Paint.RoundedBox(new Rectangle(pos.X - s * 0.95f, pos.Y - s * 0.3f, s * 0.75f, s * 0.34f), 4, new Color(214, 62, 74, 255));
+        Paint.RoundedBox(new Rectangle(pos.X - s * 1.25f - 2, pos.Y - s * 0.95f - 2, s * 1.85f + 4, s * 0.3f + 4), 6, Paint.Outline);
+        Paint.RoundedBox(new Rectangle(pos.X - s * 1.25f, pos.Y - s * 0.95f, s * 1.85f, s * 0.3f), 5, yellow);
+        for (int i = 0; i < 5; i++) Paint.Circle(pos + new Vector2((-1.08f + i * 0.37f) * s, -s * 0.6f), 2, i % 2 == 0 ? new Color(255, 96, 120, 255) : new Color(110, 230, 190, 255));
+
+        // Headlight
+        var light = pos + new Vector2(s * 1.12f, s * 0.2f);
+        for (int i = 4; i > 0; i--) Paint.Circle(light, 3 + i * 3, Fade(new Color(255, 236, 160, 255), 0.1f));
+        Paint.Ball(light, 4, new Color(255, 240, 180, 255));
+    }
+
+    static void DrawCoconutPalm(Tree tree, int index)
+    {
+        float s = tree.Size, lean = index % 2 == 0 ? 1 : -1, sway = MathF.Sin((float)GetTime() * 1.1f + index) * 1.6f;
+        var bark = new Color(158, 112, 72, 255);
+        Vector2 bottom = tree.Pos + new Vector2(0, s * 0.8f);
+        Vector2 Trunk(float t) => bottom + new Vector2(lean * t * t * s * 0.55f + sway * t, -t * s * 1.7f);
+
+        for (int pass = 0; pass < 2; pass++)
+            for (int i = 0; i < 12; i++)
+                DrawLineEx(Trunk(i / 12f), Trunk((i + 1.2f) / 12f), 7.5f - i * 0.25f + (pass == 0 ? 4 : 0), pass == 0 ? Paint.Outline : Paint.Shade(bark, i % 2 * -0.16f));
+
+        // Leaves that hang down in arches
+        var top = Trunk(1);
+        for (int i = 0; i < 9; i++)
+        {
+            float angle = i * MathF.Tau / 9 + 0.2f;
+            var direction = new Vector2(MathF.Cos(angle), MathF.Sin(angle) * 0.75f);
+            Vector2 middle = top + direction * s * 0.55f + new Vector2(0, -s * 0.1f), tip = top + direction * s * 1.02f + new Vector2(sway * 0.5f, s * 0.22f);
+            var green = Paint.Shade(new Color(56, 156, 92, 255), i % 2 * 0.17f);
+            Paint.Bar(top, middle, s * 0.2f, green);
+            Paint.Bar(middle, tip, s * 0.12f, green);
+        }
+        foreach (int x in (int[])[-4, 1, 5]) Paint.Ball(top + new Vector2(x, 4 + x % 2), 3.8f, new Color(134, 86, 50, 255));
+    }
+
+    // Paper lanterns that rise slowly over the market
+    static void DrawSkyLanterns()
+    {
+        float time = (float)GetTime();
+        for (int i = 0; i < 9; i++)
+        {
+            float t = (time * (0.018f + i % 3 * 0.005f) + i * 0.111f) % 1;
+            var pos = new Vector2((i * 173 + 60) % Settings.Width + MathF.Sin(time * 0.5f + i) * 12, Settings.PanelY + 20 - t * (Settings.PanelY + 50));
+            float size = 5 + i % 3, alpha = 0.85f * MathF.Sin(t * MathF.PI);
+            for (int k = 4; k > 0; k--) Paint.Circle(pos, size * (1 + k * 0.7f), Fade(new Color(255, 170, 70, 255), 0.07f * alpha));
+            Paint.RoundedBox(new Rectangle(pos.X - size * 0.8f, pos.Y - size, size * 1.6f, size * 2.1f), size * 0.6f, Fade(new Color(255, 176, 84, 255), alpha));
+            Paint.Circle(pos + new Vector2(0, size * 0.6f), size * 0.45f, Fade(new Color(255, 242, 180, 255), alpha));
+        }
+    }
+
+    static void DrawLantern(Vector2 pos, float size, Color color)
+    {
+        for (int i = 4; i > 0; i--) Paint.Circle(pos, size * (1 + i * 0.8f), Fade(color, 0.09f));
+        Paint.Circle(pos, size + 1.6f, Paint.Outline);
+        Paint.Circle(pos, size, color);
+        Paint.Circle(pos, size * 0.5f, Paint.Shade(color, 0.6f));
+    }
+
+    // A rope that hangs down a little in the middle, with lanterns that swing
+    static void DrawLanterns(LanternString lanterns)
+    {
+        Color[] colors = [new(255, 204, 100, 255), new(255, 112, 96, 255), new(110, 214, 206, 255)];
+        float length = Vector2.Distance(lanterns.From, lanterns.To), time = (float)GetTime();
+        Vector2 Point(float t) => Vector2.Lerp(lanterns.From, lanterns.To, t) + new Vector2(0, MathF.Sin(t * MathF.PI) * length * 0.12f);
+
+        for (int i = 0; i < 16; i++) DrawLineEx(Point(i / 16f), Point((i + 1) / 16f), 1.8f, Paint.Outline);
+        int count = Math.Max(2, (int)(length / 34));
+        for (int i = 0; i < count; i++)
+        {
+            var pos = Point((i + 0.5f) / count) + new Vector2(MathF.Sin(time * 1.4f + i) * 1.2f, 6);
+            DrawLantern(pos, 4.6f, colors[i % colors.Length]);
+        }
+        Paint.Ball(lanterns.From, 3.4f, new Color(140, 90, 58, 255));
+        Paint.Ball(lanterns.To, 3.4f, new Color(140, 90, 58, 255));
     }
 
     static void DrawSnowPine(Tree tree)
@@ -527,6 +884,24 @@ class Map(string name, Color ground, Vector2[] path)
         var dark = Paint.Shade(ground, -0.22f);
         switch (d.Kind)
         {
+            case 0 when Theme == Theme.Thailand: // a group of worn paving stones
+                for (int i = 0; i < 5; i++)
+                {
+                    var stone = d.Pos + new Vector2(i % 3 * 15 - 15 + i / 3 * 7, i / 3 * 11);
+                    Paint.RoundedBox(new Rectangle(stone.X, stone.Y, 13, 9), 3, Paint.Shade(ground, 0.05f + i % 2 * 0.05f));
+                }
+                break;
+            case 1 when Theme == Theme.Thailand: // single paving stone
+                Paint.RoundedBox(new Rectangle(d.Pos.X, d.Pos.Y, 12, 8), 3, Paint.Shade(ground, d.Size > 6 ? 0.08f : -0.14f));
+                break;
+            case 2 when Theme == Theme.Thailand: // frangipani flowers
+                for (int i = 0; i < 5; i++)
+                {
+                    float angle = i * MathF.Tau / 5 + d.Size;
+                    Paint.Circle(d.Pos + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * 3, 2.3f, new Color(255, 246, 232, 255));
+                }
+                Paint.Circle(d.Pos, 1.8f, new Color(255, 200, 70, 255));
+                break;
             case 0 when Theme == Theme.Snow: // snowdrift
                 DrawRing(d.Pos + new Vector2(0, 3), d.Size * 4.5f - 4, d.Size * 4.5f, 205, 335, 24, Paint.Shade(ground, -0.07f));
                 DrawRing(d.Pos, d.Size * 4.5f - 4, d.Size * 4.5f, 200, 340, 24, Color.White);
@@ -587,6 +962,7 @@ class Map(string name, Color ground, Vector2[] path)
             float distance = DistanceToPath(pos);
             if (Igloos.Any(g => IsOnIgloo(g, pos)) || Ice.Any(p => Vector2.Distance(p.Center, pos) < p.Radius + (kind == 0 ? 40 : 14))) continue;
             if (Theme == Theme.Snow && kind == 0 && distance < 60) continue;
+            if (Temples.Any(t => IsOnTemple(t, pos))) continue;
             if (kind != 0 && Pyramids.Any(p => IsOnPyramid(p, pos))) continue;
             if (Theme == Theme.Desert && kind == 0 && (distance < 70 || Pyramids.Any(p => Vector2.Distance(new(p.X, p.Y), pos) < p.Width) || Water.Any(w => Vector2.Distance(w.Center, pos) < w.Radius + 45))) continue;
             if (kind != 0 && Water.Any(w => Vector2.Distance(w.Center, pos) < w.Radius + 16)) continue;

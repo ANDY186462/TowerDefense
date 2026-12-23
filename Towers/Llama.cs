@@ -33,7 +33,7 @@ class Llama : Tower
         foreach (var e in HitArea(enemy, splash)) Damage(e, damage);
     }
 
-    protected override float Priority(Enemy enemy) => enemy.Health * 10_000 + enemy.Travelled;
+    protected override float Priority(Enemy enemy) => enemy.Health * 10_000 + enemy.Progress;
 
     protected override void Fire(Enemy target, Vector2 aim, List<Projectile> shots) =>
         shots.Add(new Shot(Pos + aim * 20, target, speed: 1100, DrawShot, OnHit));

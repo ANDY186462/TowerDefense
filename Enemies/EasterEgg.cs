@@ -1,5 +1,5 @@
 /// <summary>The boss: a huge egg full of sweets.</summary>
-class EasterEgg(Map map, int wave) : Enemy(map, health: 90 + wave * 16, speed: 26 + wave * 0.6f)
+class EasterEgg(Map map, int wave) : Enemy(map, health: 150 + wave * 30, speed: 26 + wave * 0.6f)
 {
     public override float Radius => 36;
     public override Color JuiceColor => new(255, 150, 190, 255);

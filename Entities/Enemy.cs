@@ -20,13 +20,25 @@ abstract class Enemy(Map map, float health, float speed, float travelled = 0)
     public bool IsFrozen => freezeTimer > 0;
     public bool CanBeFrozen => freezeTimer < -FreezeImmunity;
 
+    /// <summary>The way it walks. The first one is used unless it is told to follow another.</summary>
+    public Route Route { get; private set; } = map.Routes[0];
+
+    public void Follow(Route route)
+    {
+        Route = route;
+        (Pos, Direction) = route.PointAt(Travelled);
+    }
+
+    /// <summary>How close it is to the end. Can be compared between routes of different length.</summary>
+    public float Progress => Travelled + map.LongestRoute - Route.Length;
+
     /// <summary>How far along the path the enemy has come, in pixels.</summary>
     public float Travelled { get; private set; } = travelled;
     /// <summary>The sound when it dies. Big food has a deeper one.</summary>
     public virtual Sfx DeathSound => Radius > 16 ? Sfx.BigPop : Sfx.Pop;
 
-    public Vector2 Pos { get; private set; } = map.PointAt(travelled).Pos;
-    protected Vector2 Direction { get; private set; } = map.PointAt(travelled).Direction;
+    public Vector2 Pos { get; private set; } = map.Routes[0].PointAt(travelled).Pos;
+    protected Vector2 Direction { get; private set; } = map.Routes[0].PointAt(travelled).Direction;
 
     public abstract float Radius { get; }
     /// <summary>The colour of the splash when it dies.</summary>
@@ -35,7 +47,7 @@ abstract class Enemy(Map map, float health, float speed, float travelled = 0)
     /// <summary>Lives the player loses if this enemy gets through. Bigger food costs more.</summary>
     public abstract int LivesLost { get; }
 
-    public bool Escaped => Travelled >= map.Length;
+    public bool Escaped => Travelled >= Route.Length;
     public bool IsDead => health <= 0;
     public bool IsActive => !IsDead && !Escaped;
 
@@ -47,8 +59,8 @@ abstract class Enemy(Map map, float health, float speed, float travelled = 0)
         UpdatePoison(dt);
         if (IsFrozen) return;
 
-        Travelled += speed * dt * (IsSlowed ? slowFactor : 1f) * (map.IsOnIce(Pos) ? IceSpeed : 1f);
-        (Pos, Direction) = map.PointAt(Travelled);
+        Travelled += speed * map.FoodSpeed * dt * (IsSlowed ? slowFactor : 1f) * (map.IsOnIce(Pos) ? IceSpeed : 1f);
+        (Pos, Direction) = Route.PointAt(Travelled);
     }
 
     public void TakeDamage(float damage) => health -= damage * (IsFrozen && isBrittle ? 1.5f : 1f);
@@ -92,7 +104,7 @@ abstract class Enemy(Map map, float health, float speed, float travelled = 0)
         if (pushTimer > 0) return;
         pushTimer = 4;
         Travelled = Math.Max(0, Travelled - distance);
-        (Pos, Direction) = map.PointAt(Travelled);
+        (Pos, Direction) = Route.PointAt(Travelled);
     }
 
     /// <summary>New enemies that appear when this one dies. Most types leave nothing behind.</summary>
@@ -104,7 +116,9 @@ abstract class Enemy(Map map, float health, float speed, float travelled = 0)
         for (int i = 0; i < count; i++)
         {
             float travelled = Travelled + (count - 1) * gap / 2 - i * gap;
-            yield return create(i, Math.Clamp(travelled, 0, map.Length - 1));
+            var enemy = create(i, Math.Clamp(travelled, 0, Route.Length - 1));
+            enemy.Follow(Route);
+            yield return enemy;
         }
     }
 

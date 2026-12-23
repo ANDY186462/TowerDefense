@@ -127,7 +127,7 @@ abstract class Tower(Vector2 pos)
         shots.Add(new Shot(Pos, target, speed: 500, DrawShot, OnHit));
 
     /// <summary>The enemy in range with the highest priority is attacked. Normally the one that has come the furthest.</summary>
-    protected virtual float Priority(Enemy enemy) => enemy.Travelled;
+    protected virtual float Priority(Enemy enemy) => enemy.Progress;
 
     // ---------- Drawing ----------
 

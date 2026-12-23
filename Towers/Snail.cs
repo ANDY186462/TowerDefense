@@ -39,7 +39,7 @@ class Snail : Tower
     }
 
     // Choose enemies without slime before the others
-    protected override float Priority(Enemy enemy) => enemy.Travelled + (enemy.IsSlowed ? 0 : 100_000);
+    protected override float Priority(Enemy enemy) => enemy.Progress + (enemy.IsSlowed ? 0 : 100_000);
 
     protected override void DrawWeapon(Vector2 pos, Vector2 aim)
     {

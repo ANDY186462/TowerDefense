@@ -1,10 +1,19 @@
-/// <summary>Slow and very tough. Costs many lives if it gets through.</summary>
-class Burger(Map map, int wave) : Enemy(map, health: 12 + wave * 4, speed: 40 + wave * 2)
+/// <summary>Slow and very tough. Falls apart into everything it is made of. Costs many lives if it gets through.</summary>
+class Burger(Map map, int wave) : Enemy(map, health: wave * 8, speed: 40 + wave * 2)
 {
     public override float Radius => 23;
     public override Color JuiceColor => new(226, 154, 74, 255);
     public override int Reward => 40;
     public override int LivesLost => 10;
+
+    public override IEnumerable<Enemy> SpawnOnDeath() =>
+        InARow(count: 4, gap: 30, (i, travelled) => i switch
+        {
+            0 => new Lettuce(Map, wave, travelled),
+            1 => new Tomato(Map, wave, travelled),
+            2 => new Cheese(Map, wave, travelled),
+            _ => new Patty(Map, wave, travelled),
+        });
 
     protected override void DrawBody()
     {

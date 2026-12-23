@@ -1,6 +1,10 @@
 /// <summary>All maps in the game. Add new maps to this list.</summary>
 static class Maps
 {
+    // The two paths through the market meet in the square and share the rest of the way
+    static readonly Vector2[] marketEnd =
+        [new(480, 252), new(478, 325), new(484, 400), new(535, 466), new(660, 478), new(810, 470), new(990, 476)];
+
     public static readonly Map[] All =
     [
         new("Amazon", new Color(52, 112, 62, 255), Curve(
@@ -65,6 +69,35 @@ static class Maps
                 new(925, 330, 24, TreeKind.SnowPine), new(740, 412, 19, TreeKind.SnowPine), new(35, 485, 24, TreeKind.SnowPine),
                 new(525, 245, 18, TreeKind.IceBlock), new(620, 90, 20, TreeKind.IceBlock), new(385, 120, 21, TreeKind.IceBlock),
                 new(840, 375, 21, TreeKind.Snowman), new(155, 200, 20, TreeKind.Snowman),
+            ],
+        },
+        new("Thailand", new Color(62, 98, 96, 255), Curve(
+            [new(-30, 95), new(130, 90), new(285, 98), new(330, 158), new(255, 206), new(120, 208), new(75, 258), new(140, 304),
+             new(300, 298), new(400, 262), .. marketEnd]))
+        {
+            SecondPath = Curve(
+                [new(990, 105), new(830, 92), new(670, 92), new(618, 150), new(695, 202), new(835, 204), new(888, 256), new(820, 306),
+                 new(660, 300), new(560, 265), .. marketEnd]),
+            Theme = Theme.Thailand,
+            FoodSpeed = 0.72f, // the paths are short, and the market is crowded
+            PathColor = new Color(214, 176, 130, 255),
+            ShoreColor = new Color(244, 222, 170, 255), // white sand along the water
+            Water = River(36, new(-60, 392), new(130, 396), new(320, 384), new(500, 396), new(690, 384), new(860, 392), new(1020, 384)),
+            Boats = [new(205, 392), new(705, 387), new(930, 390)],
+            Temples = [new(472, 196, 150)],
+            Lanterns =
+            [
+                new(new(170, 152), new(265, 152)), new(new(775, 150), new(870, 150)),
+                new(new(560, 345), new(700, 345)), new(new(260, 345), new(400, 345)),
+            ],
+            Trees =
+            [
+                new(55, 155, 21, TreeKind.Stall),
+                new(200, 255, 19, TreeKind.Stall), new(765, 255, 19, TreeKind.Stall), new(930, 180, 21, TreeKind.Stall),
+                new(45, 478, 22, TreeKind.Chedi), new(125, 480, 23, TreeKind.Stall), new(210, 486, 21, TreeKind.TukTuk),
+                new(300, 478, 23, TreeKind.Stall), new(440, 484, 21, TreeKind.CoconutPalm), new(930, 325, 22, TreeKind.CoconutPalm),
+                new(745, 146, 17, TreeKind.Chedi), new(365, 215, 20, TreeKind.CoconutPalm), new(40, 318, 20, TreeKind.CoconutPalm), new(585, 45, 18, TreeKind.CoconutPalm),
+                new(375, 484, 14, TreeKind.Barrels), new(580, 340, 13, TreeKind.Barrels),
             ],
         },
     ];

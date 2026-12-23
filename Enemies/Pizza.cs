@@ -1,5 +1,5 @@
 /// <summary>Big and heavy. Falls apart into slices.</summary>
-class Pizza(Map map, int wave) : Enemy(map, health: 12 + wave * 3, speed: 44 + wave * 2)
+class Pizza(Map map, int wave) : Enemy(map, health: wave * 6.5f, speed: 44 + wave * 2)
 {
     public override float Radius => 26;
     public override Color JuiceColor => new(250, 196, 84, 255);
