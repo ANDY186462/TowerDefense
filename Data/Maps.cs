@@ -19,7 +19,7 @@ static class Maps
                 new(40, 485, 25), new(330, 495, 20, TreeKind.Palm), new(145, 190, 20), new(625, 185, 20),
             ],
         },
-        new("Desert", new Color(228, 190, 122, 255), Curve(
+        new("Sahara", new Color(228, 190, 122, 255), Curve(
             new(-30, 95), new(140, 95), new(320, 88), new(490, 102), new(620, 112), new(668, 195),
             new(590, 268), new(450, 275), new(290, 212), new(140, 222), new(72, 315), new(140, 415),
             new(300, 400), new(450, 425), new(610, 440), new(715, 415), new(765, 315), new(845, 268),
@@ -40,8 +40,33 @@ static class Maps
                 new(925, 235, 20, TreeKind.Rock),
             ],
         },
-        new("Ice", new Color(110, 150, 175, 255),
-            [new(-30, 80), new(860, 200), new(100, 330), new(990, 460)]),
+        new("Antarctica", new Color(226, 236, 246, 255), Curve(
+            new(-30, 105), new(110, 110), new(240, 165), new(375, 245), new(515, 325), new(655, 360),
+            new(765, 305), new(775, 200), new(675, 135), new(550, 165), new(445, 260), new(335, 345),
+            new(195, 375), new(95, 420), new(175, 482), new(380, 470), new(620, 478), new(830, 455), new(990, 405)))
+        {
+            Theme = Theme.Snow,
+            PathColor = new Color(170, 188, 210, 255),
+            ShoreColor = Color.White,
+            Ice =
+            [
+                new(430, 280, 118), new(540, 240, 125), new(640, 245, 125), new(720, 250, 92),
+                new(335, 285, 58), new(560, 320, 95), new(470, 200, 95), new(450, 350, 72), new(660, 330, 76),
+            ],
+            Water = // fishing holes
+            [
+                new(600, 262, 29), new(690, 245, 29), new(455, 160, 27), new(312, 283, 24), new(448, 380, 27), new(560, 400, 25),
+            ],
+            Igloos = [new(885, 150, 62)],
+            Trees =
+            [
+                new(60, 215, 25, TreeKind.SnowPine), new(115, 300, 27, TreeKind.SnowPine), new(215, 285, 24, TreeKind.SnowPine),
+                new(265, 75, 24, TreeKind.SnowPine), new(745, 60, 23, TreeKind.SnowPine), new(870, 265, 26, TreeKind.SnowPine),
+                new(925, 330, 24, TreeKind.SnowPine), new(740, 412, 19, TreeKind.SnowPine), new(35, 485, 24, TreeKind.SnowPine),
+                new(525, 245, 18, TreeKind.IceBlock), new(620, 90, 20, TreeKind.IceBlock), new(385, 120, 21, TreeKind.IceBlock),
+                new(840, 375, 21, TreeKind.Snowman), new(155, 200, 20, TreeKind.Snowman),
+            ],
+        },
     ];
 
     /// <summary>A river is a row of round ponds that follow a curve.</summary>

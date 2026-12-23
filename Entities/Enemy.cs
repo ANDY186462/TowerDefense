@@ -11,6 +11,7 @@ abstract class Enemy(Map map, float health, float speed, float travelled = 0)
     float pushTimer; // counts down until it can be pushed again
     float freezeTimer = -100; // below zero it counts how long ago the ice melted
 
+    const float IceSpeed = 1.35f;     // food slides faster on ice
     const float FreezeImmunity = 3; // seconds after thawing before it can be frozen again
 
     protected Map Map => map;
@@ -46,7 +47,7 @@ abstract class Enemy(Map map, float health, float speed, float travelled = 0)
         UpdatePoison(dt);
         if (IsFrozen) return;
 
-        Travelled += speed * dt * (IsSlowed ? slowFactor : 1f);
+        Travelled += speed * dt * (IsSlowed ? slowFactor : 1f) * (map.IsOnIce(Pos) ? IceSpeed : 1f);
         (Pos, Direction) = map.PointAt(Travelled);
     }
 

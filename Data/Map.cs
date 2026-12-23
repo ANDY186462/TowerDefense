@@ -4,9 +4,9 @@ record Pond(float X, float Y, float Radius)
     public Vector2 Center => new(X, Y);
 }
 
-enum Theme { Grass, Jungle, Desert }
+enum Theme { Grass, Jungle, Desert, Snow }
 
-enum TreeKind { Leafy, Palm, Cactus, Rock }
+enum TreeKind { Leafy, Palm, Cactus, Rock, SnowPine, IceBlock, Snowman }
 
 /// <summary>A tree, cactus or big rock. The middle of it blocks the view.</summary>
 record Tree(float X, float Y, float Size, TreeKind Kind = TreeKind.Leafy)
@@ -18,6 +18,9 @@ record Tree(float X, float Y, float Size, TreeKind Kind = TreeKind.Leafy)
 /// <summary>Only decoration, but nobody can build on it. X and Y are the middle of the bottom edge.</summary>
 record Pyramid(float X, float Y, float Width, float Height);
 
+/// <summary>Only decoration, like the pyramids. X and Y are the middle of the bottom edge.</summary>
+record Igloo(float X, float Y, float Radius);
+
 /// <summary>A map: the path the food walks along, and everything that stands around it.</summary>
 class Map(string name, Color ground, Vector2[] path)
 {
@@ -28,6 +31,9 @@ class Map(string name, Color ground, Vector2[] path)
     public Pond[] Water { get; init; } = [];
     public Tree[] Trees { get; init; } = [];
     public Pyramid[] Pyramids { get; init; } = [];
+    public Igloo[] Igloos { get; init; } = [];
+    /// <summary>Frozen lakes. Animals can stand on them, and food slides faster over them.</summary>
+    public Pond[] Ice { get; init; } = [];
     public Theme Theme { get; init; }
     public Color ShoreColor { get; init; } = new(120, 96, 62, 255);
 
@@ -63,6 +69,8 @@ class Map(string name, Color ground, Vector2[] path)
         return Vector2.Distance(p, a + ab * t);
     }
 
+    public bool IsOnIce(Vector2 pos) => Ice.Any(p => Vector2.Distance(p.Center, pos) < p.Radius);
+
     // ---------- Building and seeing ----------
 
     /// <summary>Animals that live in water can only stand in water, and all others only on land.</summary>
@@ -74,13 +82,16 @@ class Map(string name, Color ground, Vector2[] path)
         if (Trees.Any(t => Vector2.Distance(t.Pos, pos) < t.Size + r * 0.6f))
             return false;
 
-        if (Pyramids.Any(p => IsOnPyramid(p, pos))) return false;
+        if (Pyramids.Any(p => IsOnPyramid(p, pos)) || Igloos.Any(i => IsOnIgloo(i, pos))) return false;
         if (DistanceToPath(pos) < Settings.PathWidth / 2 + r) return false; // also keeps the bridges free
 
         return inWater
             ? Water.Any(w => Vector2.Distance(w.Center, pos) < w.Radius - r * 0.6f)
             : Water.All(w => Vector2.Distance(w.Center, pos) > w.Radius + r);
     }
+
+    static bool IsOnIgloo(Igloo igloo, Vector2 pos) =>
+        pos.Y < igloo.Y + Settings.TowerRadius && Vector2.Distance(new(igloo.X, igloo.Y), pos) < igloo.Radius + Settings.TowerRadius;
 
     static bool IsOnPyramid(Pyramid p, Vector2 pos)
     {
@@ -115,16 +126,19 @@ class Map(string name, Color ground, Vector2[] path)
 
         DrawRectangle(0, 0, Settings.Width, Settings.Height, ground);
         foreach (var d in decorations.Where(d => !d.OnPath)) DrawDecoration(d);
+        if (Ice.Length > 0) DrawIce();
         if (Water.Length > 0) DrawWater();
 
         // Three layers: soft shadow, dark edge and the road itself
         DrawRoad(Settings.PathWidth + 14, Paint.Shade(ground, -0.18f));
         DrawRoad(Settings.PathWidth + 6, Paint.Shade(PathColor, -0.35f));
         DrawRoad(Settings.PathWidth, PathColor);
+        if (Ice.Length > 0) DrawIcyRoad();
 
         foreach (var d in decorations.Where(d => d.OnPath)) DrawDecoration(d);
         if (Water.Length > 0) DrawBridges();
         foreach (var p in Pyramids) DrawPyramid(p);
+        foreach (var igloo in Igloos) DrawIgloo(igloo);
         foreach (var tree in Trees) Paint.Circle(tree.Pos + new Vector2(6, 9), tree.Size * 1.05f, Fade(Color.Black, 0.22f));
     }
 
@@ -135,8 +149,12 @@ class Map(string name, Color ground, Vector2[] path)
         {
             if (Trees[i].Kind == TreeKind.Cactus) DrawCactus(Trees[i]);
             else if (Trees[i].Kind == TreeKind.Rock) DrawRock(Trees[i]);
+            else if (Trees[i].Kind == TreeKind.SnowPine) DrawSnowPine(Trees[i]);
+            else if (Trees[i].Kind == TreeKind.IceBlock) DrawIceBlock(Trees[i]);
+            else if (Trees[i].Kind == TreeKind.Snowman) DrawSnowman(Trees[i]);
             else DrawTree(Trees[i], i);
         }
+        if (Theme == Theme.Snow) DrawFallingSnow();
     }
 
     void DrawRoad(float width, Color color)
@@ -256,6 +274,167 @@ class Map(string name, Color ground, Vector2[] path)
         }
     }
 
+    void DrawIce()
+    {
+        var ice = new Color(172, 218, 240, 255);
+        foreach (var p in Ice) Paint.Circle(p.Center, p.Radius + 8, Paint.Shade(ground, -0.1f));
+        foreach (var p in Ice) Paint.Circle(p.Center, p.Radius + 3, Color.White);
+        foreach (var p in Ice) Paint.Circle(p.Center, p.Radius, ice);
+        foreach (var p in Ice) Paint.Circle(p.Center, p.Radius * 0.8f, Paint.Shade(ice, 0.16f));
+
+        // Cracks and shiny stripes. The seed is fixed, so they stay in the same place
+        var random = new Random(11);
+        foreach (var p in Ice)
+            for (int i = 0; i < 5; i++)
+            {
+                float angle = random.NextSingle() * MathF.Tau, distance = random.NextSingle() * p.Radius * 0.65f;
+                var pos = p.Center + new Vector2(MathF.Cos(angle), MathF.Sin(angle)) * distance;
+                if (i < 2)
+                {
+                    for (int k = 0; k < 3; k++)
+                    {
+                        var next = pos + new Vector2(random.Next(5, 13), random.Next(-9, 10));
+                        DrawLineEx(pos, next, 1.6f, Paint.Shade(ice, -0.2f));
+                        pos = next;
+                    }
+                    continue;
+                }
+                DrawLineEx(pos, pos + new Vector2(14, -14), 3, Fade(Color.White, 0.75f));
+                DrawLineEx(pos + new Vector2(8, 1), pos + new Vector2(16, -7), 2, Fade(Color.White, 0.75f));
+            }
+    }
+
+    // The part of the path that lies on ice is blue and shiny, so you can see where it is slippery
+    void DrawIcyRoad()
+    {
+        var icy = new Color(116, 184, 222, 255);
+        for (float d = 0; d < Length; d += 6)
+        {
+            var (pos, _) = PointAt(d);
+            if (IsOnIce(pos)) Paint.Circle(pos, Settings.PathWidth / 2, icy);
+        }
+        for (float d = 0; d < Length; d += 34)
+        {
+            var (pos, direction) = PointAt(d);
+            if (!IsOnIce(pos)) continue;
+            var side = new Vector2(-direction.Y, direction.X) * ((int)(d / 34) % 3 - 1) * 10;
+            DrawLineEx(pos + side - direction * 8, pos + side + direction * 8, 2.4f, Fade(Color.White, 0.6f));
+        }
+    }
+
+    void DrawIgloo(Igloo igloo)
+    {
+        var snow = new Color(236, 246, 253, 255);
+        var line = new Color(160, 194, 220, 255);
+        var center = new Vector2(igloo.X, igloo.Y);
+        float r = igloo.Radius;
+
+        Paint.Circle(center + new Vector2(0, 1), 3, line);
+        DrawRectangleRec(new Rectangle(center.X - r - 6, center.Y - 3, r * 2 + 12, 9), Paint.Shade(ground, -0.14f));
+        DrawCircleSector(center, r + 3, 180, 360, 64, Paint.Outline);
+        DrawCircleSector(center, r, 180, 360, 64, Paint.Shade(snow, -0.1f));
+        DrawCircleSector(center + new Vector2(-r * 0.08f, 0), r * 0.9f, 180, 360, 64, snow);
+
+        // Rows of snow blocks
+        for (int row = 1; row <= 4; row++)
+        {
+            float y = r * row * 0.21f, half = MathF.Sqrt(r * r - y * y), below = MathF.Sqrt(r * r - (y - r * 0.21f) * (y - r * 0.21f));
+            DrawLineEx(center + new Vector2(-half, -y), center + new Vector2(half, -y), 2, line);
+            for (int i = -3; i <= 3; i++)
+            {
+                float x = (i + row % 2 * 0.5f) / 3.6f;
+                if (MathF.Abs(x) < 1) DrawLineEx(center + new Vector2(x * below, -y + r * 0.21f), center + new Vector2(x * half, -y), 2, line);
+            }
+        }
+
+        // The entrance, with warm light inside
+        var door = center + new Vector2(-r * 0.25f, 0);
+        DrawCircleSector(door, r * 0.46f + 3, 180, 360, 40, Paint.Outline);
+        DrawCircleSector(door, r * 0.46f, 180, 360, 40, snow);
+        DrawCircleSector(door, r * 0.31f + 2, 180, 360, 40, Paint.Outline);
+        DrawCircleSector(door, r * 0.31f, 180, 360, 40, new Color(255, 178, 84, 255));
+        DrawCircleSector(door, r * 0.18f, 180, 360, 40, new Color(255, 224, 140, 255));
+        DrawLineEx(center + new Vector2(-r - 3, 0), center + new Vector2(r + 3, 0), 3, Paint.Outline);
+    }
+
+    static void DrawSnowPine(Tree tree)
+    {
+        float s = tree.Size;
+        var green = new Color(48, 108, 96, 255);
+        Paint.Bar(tree.Pos + new Vector2(0, s * 0.7f), tree.Pos + new Vector2(0, s), s * 0.24f, new Color(112, 78, 56, 255));
+
+        // Three layers of branches with snow on each of them
+        for (int i = 0; i < 3; i++)
+        {
+            float half = s * (0.9f - i * 0.2f), y = s * (0.72f - i * 0.55f), height = s * 0.95f;
+            Vector2 top = tree.Pos + new Vector2(0, y - height), left = tree.Pos + new Vector2(-half, y), right = tree.Pos + new Vector2(half, y);
+            foreach (var (a, b) in ((Vector2, Vector2)[])[(top, left), (left, right), (right, top)])
+            {
+                DrawLineEx(a, b, 4.5f, Paint.Outline);
+                Paint.Circle(a, 2.2f, Paint.Outline);
+            }
+            DrawTriangle(top, left, right, Paint.Shade(green, i * 0.1f));
+
+            Vector2 snowLeft = Vector2.Lerp(top, left, 0.55f), snowRight = Vector2.Lerp(top, right, 0.55f);
+            DrawTriangle(top, snowLeft, snowRight, Color.White);
+            for (int k = 0; k < 3; k++) Paint.Circle(Vector2.Lerp(snowLeft, snowRight, 0.2f + k * 0.3f), s * 0.1f, Color.White);
+        }
+    }
+
+    static void DrawIceBlock(Tree tree)
+    {
+        float s = tree.Size;
+        var ice = new Color(132, 200, 238, 255);
+        Vector2[] corners = [new(-0.75f, 0.6f), new(0.7f, 0.65f), new(0.9f, -0.1f), new(0.25f, -1.05f), new(-0.45f, -0.6f), new(-0.95f, 0)];
+        var p = corners.Select(c => tree.Pos + c * s).ToArray();
+
+        for (int i = 0; i < p.Length; i++)
+        {
+            DrawLineEx(p[i], p[(i + 1) % p.Length], 5, Paint.Outline);
+            Paint.Circle(p[i], 2.5f, Paint.Outline);
+        }
+
+        // Every side of the crystal has its own shade
+        var middle = tree.Pos + new Vector2(0.05f, -0.1f) * s;
+        float[] shades = [-0.22f, -0.12f, 0.05f, 0.35f, 0.55f, 0.2f];
+        for (int i = 0; i < p.Length; i++) DrawTriangle(middle, p[i], p[(i + 1) % p.Length], Paint.Shade(ice, shades[i]));
+        DrawLineEx(Vector2.Lerp(middle, p[4], 0.35f), Vector2.Lerp(middle, p[4], 0.75f), 2.5f, Fade(Color.White, 0.9f));
+    }
+
+    static void DrawSnowman(Tree tree)
+    {
+        float s = tree.Size;
+        var snow = new Color(248, 252, 255, 255);
+        Vector2 body = tree.Pos + new Vector2(0, s * 0.35f), head = tree.Pos + new Vector2(0, -s * 0.5f);
+
+        foreach (int side in (int[])[-1, 1]) // arms
+            Paint.Bar(body + new Vector2(side * s * 0.5f, -s * 0.15f), body + new Vector2(side * s * 1.15f, -s * 0.6f), 2.2f, new Color(112, 78, 56, 255));
+        Paint.Ball(body, s * 0.72f, snow);
+        Paint.Ball(head, s * 0.52f, snow);
+
+        // Scarf, buttons, eyes, nose and hat
+        Paint.Bar(head + new Vector2(-s * 0.4f, s * 0.42f), head + new Vector2(s * 0.4f, s * 0.42f), 4, new Color(222, 54, 60, 255));
+        Paint.Bar(head + new Vector2(s * 0.25f, s * 0.45f), head + new Vector2(s * 0.35f, s * 0.95f), 4, new Color(222, 54, 60, 255));
+        for (int i = 0; i < 2; i++) Paint.Circle(body + new Vector2(-s * 0.05f, s * (i * 0.28f)), 2, Paint.Outline);
+        foreach (int side in (int[])[-1, 1]) Paint.Circle(head + new Vector2(side * s * 0.18f, -s * 0.06f), 1.9f, Paint.Outline);
+        Paint.Bar(head + new Vector2(0, s * 0.1f), head + new Vector2(s * 0.42f, s * 0.16f), 2.6f, new Color(250, 140, 50, 255));
+        Paint.Bar(head + new Vector2(-s * 0.5f, -s * 0.42f), head + new Vector2(s * 0.5f, -s * 0.42f), 3, new Color(60, 58, 78, 255));
+        Paint.Bar(head + new Vector2(0, -s * 0.45f), head + new Vector2(0, -s * 0.85f), s * 0.5f, new Color(60, 58, 78, 255));
+    }
+
+    static void DrawFallingSnow()
+    {
+        float time = (float)GetTime();
+        for (int i = 0; i < 110; i++)
+        {
+            float size = 1.4f + i % 4 * 0.6f, speed = 22 + i % 4 * 12;
+            float x = (i * 137.5f + time * 9 + MathF.Sin(time * 0.9f + i) * 14) % (Settings.Width + 20);
+            float y = (i * 71.3f + time * speed) % Settings.PanelY;
+            Paint.Circle(new Vector2(x, y) + new Vector2(0.8f, 1), size, Fade(new Color(120, 160, 200, 255), 0.4f));
+            Paint.Circle(new Vector2(x, y), size, Color.White);
+        }
+    }
+
     static void DrawCactus(Tree tree)
     {
         var green = new Color(84, 158, 84, 255);
@@ -348,6 +527,14 @@ class Map(string name, Color ground, Vector2[] path)
         var dark = Paint.Shade(ground, -0.22f);
         switch (d.Kind)
         {
+            case 0 when Theme == Theme.Snow: // snowdrift
+                DrawRing(d.Pos + new Vector2(0, 3), d.Size * 4.5f - 4, d.Size * 4.5f, 205, 335, 24, Paint.Shade(ground, -0.07f));
+                DrawRing(d.Pos, d.Size * 4.5f - 4, d.Size * 4.5f, 200, 340, 24, Color.White);
+                break;
+            case 1 when Theme == Theme.Snow: // small waves in the snow
+                DrawLineEx(d.Pos, d.Pos + new Vector2(d.Size * 2.6f, 0), 2.4f, Paint.Shade(ground, -0.08f));
+                DrawLineEx(d.Pos + new Vector2(5, 5), d.Pos + new Vector2(5 + d.Size * 1.6f, 5), 2.4f, Paint.Shade(ground, -0.05f));
+                break;
             case 0 when Theme == Theme.Desert: // sand dune: a light top and a soft shadow
                 DrawRing(d.Pos, d.Size * 4 - 2.5f, d.Size * 4, 200, 340, 24, Paint.Shade(ground, 0.3f));
                 DrawRing(d.Pos + new Vector2(0, 4), d.Size * 4 - 3, d.Size * 4, 205, 335, 24, Paint.Shade(ground, -0.1f));
@@ -398,6 +585,8 @@ class Map(string name, Color ground, Vector2[] path)
             int kind = i < 40 ? 0 : random.Next(1, 4) == 1 ? 2 : 1;
             float size = 4 + random.NextSingle() * 5;
             float distance = DistanceToPath(pos);
+            if (Igloos.Any(g => IsOnIgloo(g, pos)) || Ice.Any(p => Vector2.Distance(p.Center, pos) < p.Radius + (kind == 0 ? 40 : 14))) continue;
+            if (Theme == Theme.Snow && kind == 0 && distance < 60) continue;
             if (kind != 0 && Pyramids.Any(p => IsOnPyramid(p, pos))) continue;
             if (Theme == Theme.Desert && kind == 0 && (distance < 70 || Pyramids.Any(p => Vector2.Distance(new(p.X, p.Y), pos) < p.Width) || Water.Any(w => Vector2.Distance(w.Center, pos) < w.Radius + 45))) continue;
             if (kind != 0 && Water.Any(w => Vector2.Distance(w.Center, pos) < w.Radius + 16)) continue;

@@ -63,9 +63,8 @@ class PauseMenu
         if (isAsking)
         {
             Text.DrawCentered("Are you sure?", center, Top + 24, 36, Icons.Gold);
-            Text.DrawCentered("If you return to the lobby,", center, Top + 88, 19, Color.White);
-            Text.DrawCentered("everything you have done", center, Top + 113, 19, Color.White);
-            Text.DrawCentered("in this game will be deleted.", center, Top + 138, 19, Color.White);
+            Text.DrawCentered("If you return to the lobby,", center, Top + 98, 20, Color.White);
+            Text.DrawCentered("all your progress will be lost.", center, Top + 126, 20, Color.White);
             no.Draw("No, go back", color: green);
             yes.Draw("Yes, return", color: red);
             return;
